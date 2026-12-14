@@ -36,8 +36,8 @@
     },
     {
       "position": [
+        0,
         -1,
-        0,
         -3
       ],
       "static": false,
@@ -49,8 +49,8 @@
     },
     {
       "position": [
+        0,
         -3,
-        0,
         -3
       ],
       "static": false,
@@ -62,8 +62,8 @@
     },
     {
       "position": [
+        0,
         -2,
-        0,
         -3
       ],
       "static": false,
@@ -75,8 +75,8 @@
     },
     {
       "position": [
+        0,
         1,
-        0,
         -3
       ],
       "static": false,
@@ -88,8 +88,8 @@
     },
     {
       "position": [
+        0,
         2,
-        0,
         -3
       ],
       "static": false,
@@ -101,8 +101,8 @@
     },
     {
       "position": [
+        1,
         -3,
-        1,
         -3
       ],
       "static": false,
@@ -114,8 +114,8 @@
     },
     {
       "position": [
+        1,
         -2,
-        1,
         -3
       ],
       "static": false,
@@ -127,8 +127,8 @@
     },
     {
       "position": [
+        1,
         -1,
-        1,
         -3
       ],
       "static": false,
@@ -140,8 +140,8 @@
     },
     {
       "position": [
+        1,
         0,
-        1,
         -3
       ],
       "static": false,
@@ -155,6 +155,32 @@
       "position": [
         1,
         1,
+        -3
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        1,
+        2,
+        -3
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        2,
+        2,
         -3
       ],
       "static": false,
@@ -180,33 +206,7 @@
     {
       "position": [
         2,
-        2,
-        -3
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        1,
-        2,
-        -3
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
         0,
-        2,
         -3
       ],
       "static": false,
@@ -218,8 +218,8 @@
     },
     {
       "position": [
+        2,
         -1,
-        2,
         -3
       ],
       "static": false,
@@ -231,8 +231,8 @@
     },
     {
       "position": [
+        2,
         -2,
-        2,
         -3
       ],
       "static": false,
@@ -244,8 +244,8 @@
     },
     {
       "position": [
+        2,
         -3,
-        2,
         -3
       ],
       "static": false,
@@ -257,21 +257,8 @@
     },
     {
       "position": [
-        2,
         3,
-        -3
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
         2,
-        4,
         -3
       ],
       "static": false,
@@ -283,8 +270,8 @@
     },
     {
       "position": [
+        4,
         2,
-        5,
         -3
       ],
       "static": false,
@@ -296,8 +283,8 @@
     },
     {
       "position": [
+        5,
         2,
-        6,
         -3
       ],
       "static": false,
@@ -309,8 +296,21 @@
     },
     {
       "position": [
+        6,
+        2,
+        -3
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        6,
         1,
-        6,
         -3
       ],
       "static": false,
@@ -322,8 +322,8 @@
     },
     {
       "position": [
+        6,
         0,
-        6,
         -3
       ],
       "static": false,
@@ -335,8 +335,8 @@
     },
     {
       "position": [
+        6,
         -1,
-        6,
         -3
       ],
       "static": false,
@@ -348,8 +348,8 @@
     },
     {
       "position": [
+        6,
         -2,
-        6,
         -3
       ],
       "static": false,
@@ -361,8 +361,8 @@
     },
     {
       "position": [
-        -3,
         6,
+        -3,
         -3
       ],
       "static": false,
@@ -374,8 +374,8 @@
     },
     {
       "position": [
-        -3,
         5,
+        -3,
         -3
       ],
       "static": false,
@@ -387,21 +387,8 @@
     },
     {
       "position": [
-        -3,
         4,
-        -3
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
         -3,
-        3,
         -3
       ],
       "static": false,
@@ -413,8 +400,21 @@
     },
     {
       "position": [
+        3,
+        -3,
+        -3
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        3,
         -2,
-        3,
         -3
       ],
       "static": false,
@@ -426,8 +426,8 @@
     },
     {
       "position": [
+        3,
         -1,
-        3,
         -3
       ],
       "static": false,
@@ -439,8 +439,8 @@
     },
     {
       "position": [
+        3,
         0,
-        3,
         -3
       ],
       "static": false,
@@ -452,8 +452,8 @@
     },
     {
       "position": [
+        3,
         1,
-        3,
         -3
       ],
       "static": false,
@@ -465,8 +465,8 @@
     },
     {
       "position": [
-        1,
         4,
+        1,
         -3
       ],
       "static": false,
@@ -478,8 +478,86 @@
     },
     {
       "position": [
-        1,
         5,
+        1,
+        -3
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        5,
+        0,
+        -3
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        5,
+        -2,
+        -3
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        4,
+        -2,
+        -3
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        4,
+        -1,
+        -3
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        4,
+        0,
+        -3
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        5,
+        -1,
         -3
       ],
       "static": false,
@@ -492,85 +570,7 @@
     {
       "position": [
         0,
-        5,
-        -3
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -2,
-        5,
-        -3
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -2,
-        4,
-        -3
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -1,
-        4,
-        -3
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        0,
-        4,
-        -3
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -1,
-        5,
-        -3
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
         -3,
-        0,
         -2
       ],
       "static": false,
@@ -582,8 +582,8 @@
     },
     {
       "position": [
+        0,
         -2,
-        0,
         -2
       ],
       "static": false,
@@ -595,8 +595,8 @@
     },
     {
       "position": [
+        0,
         -1,
-        0,
         -2
       ],
       "static": false,
@@ -608,8 +608,8 @@
     },
     {
       "position": [
+        0,
         1,
-        0,
         -2
       ],
       "static": false,
@@ -621,8 +621,8 @@
     },
     {
       "position": [
+        0,
         2,
-        0,
         -2
       ],
       "static": false,
@@ -634,8 +634,8 @@
     },
     {
       "position": [
-        -3,
         0,
+        -3,
         -1
       ],
       "static": false,
@@ -647,8 +647,8 @@
     },
     {
       "position": [
+        0,
         -2,
-        0,
         -1
       ],
       "static": false,
@@ -660,8 +660,8 @@
     },
     {
       "position": [
+        0,
         -1,
-        0,
         -1
       ],
       "static": false,
@@ -686,8 +686,8 @@
     },
     {
       "position": [
+        0,
         1,
-        0,
         -1
       ],
       "static": false,
@@ -699,8 +699,8 @@
     },
     {
       "position": [
+        0,
         2,
-        0,
         -1
       ],
       "static": false,
@@ -712,8 +712,8 @@
     },
     {
       "position": [
-        -3,
         0,
+        -3,
         0
       ],
       "static": false,
@@ -725,8 +725,8 @@
     },
     {
       "position": [
+        0,
         -2,
-        0,
         0
       ],
       "static": false,
@@ -738,8 +738,8 @@
     },
     {
       "position": [
+        0,
         -1,
-        0,
         0
       ],
       "static": false,
@@ -751,8 +751,8 @@
     },
     {
       "position": [
+        0,
         1,
-        0,
         0
       ],
       "static": false,
@@ -764,8 +764,8 @@
     },
     {
       "position": [
-        2,
         0,
+        2,
         0
       ],
       "static": false,
@@ -790,8 +790,8 @@
     },
     {
       "position": [
+        0,
         -3,
-        0,
         1
       ],
       "static": false,
@@ -803,8 +803,8 @@
     },
     {
       "position": [
+        0,
         -2,
-        0,
         1
       ],
       "static": false,
@@ -816,8 +816,8 @@
     },
     {
       "position": [
+        0,
         -1,
-        0,
         1
       ],
       "static": false,
@@ -842,8 +842,8 @@
     },
     {
       "position": [
+        0,
         1,
-        0,
         1
       ],
       "static": false,
@@ -855,8 +855,8 @@
     },
     {
       "position": [
-        2,
         0,
+        2,
         1
       ],
       "static": false,
@@ -868,8 +868,8 @@
     },
     {
       "position": [
+        0,
         -3,
-        0,
         2
       ],
       "static": false,
@@ -881,8 +881,8 @@
     },
     {
       "position": [
+        0,
         -2,
-        0,
         2
       ],
       "static": false,
@@ -894,8 +894,8 @@
     },
     {
       "position": [
+        0,
         -1,
-        0,
         2
       ],
       "static": false,
@@ -920,21 +920,21 @@
     },
     {
       "position": [
+        0,
         1,
+        2
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
         0,
-        2
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
         2,
-        0,
         2
       ],
       "static": false,
@@ -946,8 +946,8 @@
     },
     {
       "position": [
-        -3,
         -1,
+        -3,
         -3
       ],
       "static": false,
@@ -959,20 +959,7 @@
     },
     {
       "position": [
-        -3,
         -2,
-        -3
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -3,
         -3,
         -3
       ],
@@ -986,7 +973,20 @@
     {
       "position": [
         -3,
+        -3,
+        -3
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
         -4,
+        -3,
         -3
       ],
       "static": false,
@@ -998,21 +998,8 @@
     },
     {
       "position": [
-        -3,
         -5,
-        -3
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
         -3,
-        -6,
         -3
       ],
       "static": false,
@@ -1024,8 +1011,21 @@
     },
     {
       "position": [
-        2,
+        -6,
+        -3,
+        -3
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
         -1,
+        2,
         -3
       ],
       "static": false,
@@ -1037,8 +1037,8 @@
     },
     {
       "position": [
-        2,
         -2,
+        2,
         -3
       ],
       "static": false,
@@ -1050,8 +1050,8 @@
     },
     {
       "position": [
-        2,
         -3,
+        2,
         -3
       ],
       "static": false,
@@ -1063,8 +1063,8 @@
     },
     {
       "position": [
-        2,
         -4,
+        2,
         -3
       ],
       "static": false,
@@ -1076,21 +1076,8 @@
     },
     {
       "position": [
-        2,
         -5,
-        -3
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
         2,
-        -6,
         -3
       ],
       "static": false,
@@ -1102,8 +1089,21 @@
     },
     {
       "position": [
-        -3,
+        -6,
+        2,
+        -3
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
         -1,
+        -3,
         2
       ],
       "static": false,
@@ -1115,20 +1115,7 @@
     },
     {
       "position": [
-        -3,
         -2,
-        2
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -3,
         -3,
         2
       ],
@@ -1142,7 +1129,20 @@
     {
       "position": [
         -3,
+        -3,
+        2
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
         -4,
+        -3,
         2
       ],
       "static": false,
@@ -1154,21 +1154,8 @@
     },
     {
       "position": [
-        -3,
         -5,
-        2
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
         -3,
-        -6,
         2
       ],
       "static": false,
@@ -1180,8 +1167,21 @@
     },
     {
       "position": [
-        2,
+        -6,
+        -3,
+        2
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
         -1,
+        2,
         2
       ],
       "static": false,
@@ -1193,8 +1193,8 @@
     },
     {
       "position": [
-        2,
         -2,
+        2,
         2
       ],
       "static": false,
@@ -1206,8 +1206,8 @@
     },
     {
       "position": [
-        2,
         -3,
+        2,
         2
       ],
       "static": false,
@@ -1219,8 +1219,8 @@
     },
     {
       "position": [
-        2,
         -4,
+        2,
         2
       ],
       "static": false,
@@ -1232,21 +1232,8 @@
     },
     {
       "position": [
-        2,
         -5,
-        2
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
         2,
-        -6,
         2
       ],
       "static": false,
@@ -1258,8 +1245,21 @@
     },
     {
       "position": [
+        -6,
+        2,
+        2
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -1,
         1,
-        -1,
         2
       ],
       "static": false,

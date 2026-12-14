@@ -23,32 +23,6 @@
     },
     {
       "position": [
-        1,
-        0,
-        -2
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        1,
-        1,
-        -2
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
         0,
         1,
         -2
@@ -62,7 +36,7 @@
     },
     {
       "position": [
-        -1,
+        1,
         1,
         -2
       ],
@@ -75,34 +49,8 @@
     },
     {
       "position": [
-        -1,
+        1,
         0,
-        -2
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -1,
-        -1,
-        -2
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        0,
-        -1,
         -2
       ],
       "static": false,
@@ -128,6 +76,110 @@
     {
       "position": [
         0,
+        -1,
+        -2
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -1,
+        -1,
+        -2
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -1,
+        0,
+        -2
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -1,
+        1,
+        -2
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        0,
+        0,
+        -1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        1,
+        -1,
+        -1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        0,
+        -1,
+        -1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -1,
+        -1,
+        -1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -1,
         0,
         -1
       ],
@@ -153,60 +205,8 @@
     },
     {
       "position": [
-        -1,
         0,
-        -1
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -1,
-        -1,
-        -1
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        0,
-        -1,
-        -1
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
         1,
-        -1,
-        -1
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        1,
-        0,
         -1
       ],
       "static": false,
@@ -231,125 +231,8 @@
     },
     {
       "position": [
-        0,
         1,
-        -1
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
         0,
-        2,
-        -1
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -1,
-        2,
-        -1
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -2,
-        1,
-        -1
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -2,
-        0,
-        -1
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -2,
-        -1,
-        -1
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -1,
-        -2,
-        -1
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        0,
-        -2,
-        -1
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        1,
-        -2,
-        -1
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        2,
-        -1,
         -1
       ],
       "static": false,
@@ -375,7 +258,111 @@
     {
       "position": [
         2,
+        -1,
+        -1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
         1,
+        -2,
+        -1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        0,
+        -2,
+        -1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -1,
+        -2,
+        -1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -2,
+        -1,
+        -1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -2,
+        0,
+        -1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -2,
+        1,
+        -1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -1,
+        2,
+        -1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        0,
+        2,
         -1
       ],
       "static": false,
@@ -389,6 +376,19 @@
       "position": [
         1,
         2,
+        -1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        2,
+        1,
         -1
       ],
       "static": false,
@@ -413,6 +413,32 @@
     },
     {
       "position": [
+        0,
+        -1,
+        0
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -1,
+        -1,
+        0
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
         -1,
         0,
         0
@@ -427,58 +453,6 @@
     {
       "position": [
         -1,
-        -1,
-        0
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        0,
-        -1,
-        0
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        1,
-        -1,
-        0
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        1,
-        0,
-        0
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        1,
         1,
         0
       ],
@@ -504,7 +478,7 @@
     },
     {
       "position": [
-        -1,
+        1,
         1,
         0
       ],
@@ -517,20 +491,7 @@
     },
     {
       "position": [
-        -2,
         1,
-        0
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -2,
         0,
         0
       ],
@@ -543,7 +504,7 @@
     },
     {
       "position": [
-        -2,
+        1,
         -1,
         0
       ],
@@ -556,7 +517,7 @@
     },
     {
       "position": [
-        -1,
+        1,
         -2,
         0
       ],
@@ -582,7 +543,7 @@
     },
     {
       "position": [
-        1,
+        -1,
         -2,
         0
       ],
@@ -595,8 +556,86 @@
     },
     {
       "position": [
-        2,
+        -2,
         -1,
+        0
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -2,
+        0,
+        0
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -2,
+        1,
+        0
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -1,
+        2,
+        0
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        0,
+        2,
+        0
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        1,
+        2,
+        0
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        2,
+        1,
         0
       ],
       "static": false,
@@ -622,72 +661,7 @@
     {
       "position": [
         2,
-        1,
-        0
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        1,
-        2,
-        0
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        0,
-        2,
-        0
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
         -1,
-        2,
-        0
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -2,
-        2,
-        0
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -2,
-        -2,
         0
       ],
       "static": false,
@@ -712,125 +686,34 @@
     },
     {
       "position": [
+        -2,
+        -2,
+        0
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -2,
+        2,
+        0
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
         2,
         2,
-        0
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        1,
-        3,
-        0
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        0,
-        3,
-        0
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -1,
-        3,
-        0
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -3,
-        1,
-        0
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -3,
-        0,
-        0
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -3,
-        -1,
-        0
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -1,
-        -3,
-        0
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        0,
-        -3,
-        0
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        1,
-        -3,
         0
       ],
       "static": false,
@@ -843,7 +726,7 @@
     {
       "position": [
         3,
-        -1,
+        1,
         0
       ],
       "static": false,
@@ -869,7 +752,124 @@
     {
       "position": [
         3,
+        -1,
+        0
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
         1,
+        -3,
+        0
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        0,
+        -3,
+        0
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -1,
+        -3,
+        0
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -3,
+        -1,
+        0
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -3,
+        0,
+        0
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -3,
+        1,
+        0
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -1,
+        3,
+        0
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        0,
+        3,
+        0
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        1,
+        3,
         0
       ],
       "static": false,
@@ -894,32 +894,6 @@
     },
     {
       "position": [
-        -1,
-        0,
-        1
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -1,
-        -1,
-        1
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
         0,
         -1,
         1
@@ -933,7 +907,7 @@
     },
     {
       "position": [
-        1,
+        -1,
         -1,
         1
       ],
@@ -946,7 +920,7 @@
     },
     {
       "position": [
-        1,
+        -1,
         0,
         1
       ],
@@ -986,6 +960,149 @@
     {
       "position": [
         1,
+        -1,
+        1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        1,
+        0,
+        1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        1,
+        1,
+        1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        2,
+        -1,
+        1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        2,
+        0,
+        1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        2,
+        1,
+        1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        1,
+        -2,
+        1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        0,
+        -2,
+        1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -1,
+        -2,
+        1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -2,
+        -1,
+        1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -2,
+        0,
+        1
+      ],
+      "static": false,
+      "properties": {
+        "colorProperty": {
+          "color": 16777215
+        }
+      }
+    },
+    {
+      "position": [
+        -2,
         1,
         1
       ],
@@ -1037,48 +1154,9 @@
     },
     {
       "position": [
-        -2,
         1,
-        1
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -2,
-        0,
-        1
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -2,
         -1,
-        1
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -1,
-        -2,
-        1
+        2
       ],
       "static": false,
       "properties": {
@@ -1090,34 +1168,8 @@
     {
       "position": [
         0,
-        -2,
-        1
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        1,
-        -2,
-        1
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        2,
         -1,
-        1
+        2
       ],
       "static": false,
       "properties": {
@@ -1128,22 +1180,9 @@
     },
     {
       "position": [
-        2,
-        0,
-        1
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        2,
-        1,
-        1
+        -1,
+        -1,
+        2
       ],
       "static": false,
       "properties": {
@@ -1169,45 +1208,6 @@
       "position": [
         -1,
         0,
-        2
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        -1,
-        -1,
-        2
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        1,
-        -1,
-        2
-      ],
-      "static": false,
-      "properties": {
-        "colorProperty": {
-          "color": 16777215
-        }
-      }
-    },
-    {
-      "position": [
-        0,
-        -1,
         2
       ],
       "static": false,
@@ -1245,8 +1245,8 @@
     },
     {
       "position": [
-        0,
         1,
+        0,
         2
       ],
       "static": false,
@@ -1258,8 +1258,8 @@
     },
     {
       "position": [
-        1,
         0,
+        1,
         2
       ],
       "static": false,

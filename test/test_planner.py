@@ -39,10 +39,10 @@ def test_build_plan_rejects_wrong_goal():
 
 
 @pytest.mark.parametrize('positions, module, step, message', [
-    ({0: (0, 0, 0), 1: (1, 0, 0)}, 0, (0, 1, 0), 'ID0'),
-    ({0: (0, 0, 0), 1: (1, 0, 0), 2: (2, 0, 0)}, 1, (1, 0, 0), 'ふさがって'),
-    ({0: (0, 0, 0), 1: (1, 0, 0)}, 1, (0, 1, 0), '支え'),
-    ({0: (0, 0, 0), 1: (1, 0, 0), 2: (0, 1, 0), 3: (1, 1, 0)}, 1, (1, 1, 0), '1 軸 1 マス'),
+    ({0: (0, 0, 0), 1: (0, 1, 0)}, 0, (1, 0, 0), 'ID0'),
+    ({0: (0, 0, 0), 1: (0, 1, 0), 2: (0, 2, 0)}, 1, (0, 1, 0), 'ふさがって'),
+    ({0: (0, 0, 0), 1: (0, 1, 0)}, 1, (1, 0, 0), '支え'),
+    ({0: (0, 0, 0), 1: (0, 1, 0), 2: (1, 0, 0), 3: (1, 1, 0)}, 1, (1, 1, 0), '1 軸 1 マス'),
 ])
 def test_check_move_rejects(positions, module, step, message):
     with pytest.raises(ValueError, match=message):
@@ -50,7 +50,7 @@ def test_check_move_rejects(positions, module, step, message):
 
 
 def test_contacts_order_by_axis():
-    assert contacts({0: (0, 0, 0), 1: (1, 0, 0), 2: (0, 0, -1)}) == {(0, 1, 0), (2, 0, 2)}
+    assert contacts({0: (0, 0, 0), 1: (0, 1, 0), 2: (0, 0, -1)}) == {(0, 1, 1), (2, 0, 2)}
 
 
 def test_block_to_chair_is_unreachable_one_module_at_a_time():
@@ -80,16 +80,16 @@ def test_backend_reports_missing_binary(tmp_path):
 
 
 def test_servo_commands_cover_contact_beyond_the_destination():
-    # ID1 が ID0, ID2 の +y 側を +x へ。ID3 は行き過ぎたときにだけ接する
-    positions = {0: (0, 0, 0), 1: (0, 1, 0), 2: (1, 0, 0), 3: (2, 0, 0)}
+    # ID1 が ID0, ID2 の +x 側を +y へ。ID3 は行き過ぎたときにだけ接する
+    positions = {0: (0, 0, 0), 1: (1, 0, 0), 2: (0, 1, 0), 3: (0, 2, 0)}
     assert (3, 5) not in servo_commands({i: c for i, c in positions.items() if i != 3},
-                                        1, (1, 0, 0), 100.0)
-    assert (1, 5) in servo_commands(positions, 1, (1, 0, 0), 100.0)
-    # ID1 が -y 側のときは、相手の b 面のサーボを回す
-    positions = {0: (0, 0, 0), 1: (0, -1, 0), 2: (1, 0, 0), 3: (2, 0, 0)}
-    assert (3, 5) in servo_commands(positions, 1, (1, 0, 0), 100.0)
+                                        1, (0, 1, 0), 100.0)
+    assert (1, 5) in servo_commands(positions, 1, (0, 1, 0), 100.0)
+    # ID1 が -x 側のときは、相手の b 面のサーボを回す
+    positions = {0: (0, 0, 0), 1: (-1, 0, 0), 2: (0, 1, 0), 3: (0, 2, 0)}
+    assert (3, 5) in servo_commands(positions, 1, (0, 1, 0), 100.0)
 
 
 def test_servo_commands_do_not_push_a_module_two_cells_ahead():
-    positions = {0: (0, 0, 0), 1: (0, -1, 0), 2: (1, 0, 0), 3: (2, 0, 0), 4: (2, -1, 0)}
-    assert (3, 5) not in servo_commands(positions, 1, (1, 0, 0), 100.0)
+    positions = {0: (0, 0, 0), 1: (-1, 0, 0), 2: (0, 1, 0), 3: (0, 2, 0), 4: (-1, 2, 0)}
+    assert (3, 5) not in servo_commands(positions, 1, (0, 1, 0), 100.0)
