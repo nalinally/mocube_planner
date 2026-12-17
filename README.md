@@ -9,7 +9,7 @@ mocube の変形計画と、その実行を受け持つ ROS 2 パッケージで
 
 | ファイル | 役割 |
 |---|---|
-| `model.py` | 状態 (ID -> 格子座標)、手の検査、シナリオの読み込み |
+| `model.py` | 状態 (ID -> 格子座標)、手の検査 (1 台・塊)、シナリオの読み込み |
 | `backends/pathfinder.py` | 探索器。Pathfinder を外部プロセスとして呼ぶ |
 | `commands.py` | 手 -> サーボ指令、`mocube_estimator` の積算での再生確認 |
 | `executor.py` / `plan_executor.py` | 計画を 1 手ずつ頼む (中身 / action クライアントのノード) |
@@ -33,6 +33,30 @@ ros2 run mocube_planner render_plan plan.json -o plan.gif
 (誤差が 1 mm を超えると異常終了)。
 
 シナリオの JSON は `static` のモジュールが ID0 で、その座標が原点です。
+
+### 手の列を自分で書く (塊ごとの手)
+
+Pathfinder は 1 台ずつの手しか探しません。1 台ずつの手では外形を広げられない (高さを伸ばせない) ので、
+そういう変形は `--sequence` で手の列を JSON で渡します。探さずに、その手の列を検査・再生して計画にします。
+
+```bash
+S=src/mocube_planner/scenarios
+ros2 run mocube_planner plan $S/bench_to_tower_initial.json $S/bench_to_tower_final.json \
+    --sequence $S/bench_to_tower_moves.json -o plan.json
+```
+
+```json
+{"moves": [{"modules": [4], "step": [1, 0, 0]}, {"modules": [2, 3], "step": [0, 0, 1]}]}
+```
+
+`modules` に 2 台以上書くと **塊ごとの手** で、その組 (ID0 を含まない、つながった組) をまとめて 1 マス動かします。
+塊と残りの間の面 (動く向きと平行なもの) のサーボをすべて回し、塊の中の面は回しません。
+検査は 1 台の手と同じで、移動の前後とも同じ側に支えがあること、移動先が空いていること、動かしたあとも全体がつながることです。
+計画のその手には `modules` (塊の全 ID) が入り、`module`・`from`・`to` は先頭のモジュールのものです。
+
+検査を通っても、残りや塊が、動く向きと平行な面だけでつながっていないと、`mocube_estimator` はその一部も押されて
+動くとみなすので、再生の誤差で落ちます (実機でも、押されたときに支えているのが磁石だけになります)。
+
 
 ## 動きの定義 (`moves/Mocube.json`)
 

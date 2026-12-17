@@ -1,4 +1,4 @@
-"""計画の JSON を GIF アニメーションにする. ID0 は赤、動くモジュールは橙で描く."""
+"""計画の JSON を GIF アニメーションにする. ID0 は赤、動くモジュール (塊) は橙で描く."""
 
 import argparse
 import json
@@ -18,14 +18,16 @@ SUBSTEPS = 6
 
 def frames(plan):
     positions = {int(i): np.array(c, float) for i, c in plan['initial'].items()}
-    yield dict(positions), None, 'initial'
+    yield dict(positions), set(), 'initial'
     for k, step in enumerate(plan['steps'], 1):
-        module = step['module']
-        source, target = np.array(step['from'], float), np.array(step['to'], float)
+        group = step.get('modules', [step['module']])
+        delta = np.array(step['to'], float) - np.array(step['from'], float)
+        label = f'ID{group[0]}' if len(group) == 1 else 'ID' + ','.join(map(str, group))
         for t in np.linspace(0, 1, SUBSTEPS):
-            position = source + t * (target - source)
-            yield {**positions, module: position}, module, f'move {k}: ID{module}'
-        positions[module] = target
+            yield ({**positions, **{i: positions[i] + t * delta for i in group}},
+                   set(group), f'move {k}: {label}')
+        for i in group:
+            positions[i] = positions[i] + delta
 
 
 def main():
@@ -47,7 +49,7 @@ def main():
         positions, moving, title = all_frames[index]
         axes.clear()
         for module, position in positions.items():
-            color = '#d62728' if module == 0 else '#ff9f1c' if module == moving else '#8ecae6'
+            color = '#d62728' if module == 0 else '#ff9f1c' if module in moving else '#8ecae6'
             polygons = [[position + np.array(v) for v in face] for face in CUBE_FACES]
             axes.add_collection3d(Poly3DCollection(
                 polygons, facecolor=color, edgecolor='#333333', linewidth=0.5, alpha=0.9))

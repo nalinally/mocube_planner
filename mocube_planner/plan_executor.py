@@ -138,9 +138,11 @@ class PlanExecutor(Node):
             self._finish(True)
             return
         step = self._plan['steps'][self._index]
+        who = ('ID' + ','.join(map(str, step['modules'])) if 'modules' in step
+               else f"ID{step['module']}")
         self.get_logger().info(
             f"{self._index + 1}/{len(self._plan['steps'])}: "
-            f"ID{step['module']} {tuple(step['from'])} -> {tuple(step['to'])}")
+            f"{who} {tuple(step['from'])} -> {tuple(step['to'])}")
         self._phase = Phase.SENDING
         self._goal_handle = None
         self._server_seen = time.monotonic()

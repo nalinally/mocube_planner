@@ -35,6 +35,13 @@ def test_assign_ids_refuses_different_shape():
                    EDGE_LENGTH, 0.01)
 
 
+def test_assign_ids_maps_group_members():
+    plan = load_plan({**PLAN, 'steps': [{**PLAN['steps'][0], 'modules': [1, 2]}]})
+    positions = meters({7: (0, 0, 0), 8: (1, 0, 0), 9: (0, 1, 0)})
+    actual = assign_ids(plan, positions, EDGE_LENGTH, 0.01)
+    assert actual['steps'][0]['modules'] == [8, 9]
+
+
 def test_before_step_is_initial_then_previous_positions():
     plan = load_plan(PLAN)
     assert before_step(plan, 0) == plan['initial']

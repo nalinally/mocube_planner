@@ -1,14 +1,14 @@
 """
 手の列をサーボ指令の列 (計画) に変換し、mocube_estimator の積算で再生して確かめる.
 
-動くモジュールが接触しているすべての面で、同じ相対移動になるようサーボを回す。
+動くモジュール (または塊) が残りと接触しているすべての面で、同じ相対移動になるようサーボを回す。
 赤外線を受けずに 1.5 マスまで行き過ぎたときに、止まったピニオンにかみ込まないよう、
 2 マス先が空いていれば、そこで接する面のサーボも回しておく。
 """
 
 from mocube_estimator.estimator import Estimator
 from mocube_estimator.geometry import DRIVES, FACES, NEGATIVE_FACE, POSITIVE_FACE
-from mocube_planner.model import add, check_move, dot, SIDES
+from mocube_planner.model import add, check_move, dot, moving_ids, SIDES
 import numpy as np
 
 EDGE_LENGTH_MM = 113.1  # state_estimator と move_server の edge_length_mm
@@ -19,10 +19,21 @@ MAX_REPLAY_ERROR = 0.001  # [m]
 
 
 def servo_commands(positions, module, step, speed_deg):
-    """{(ID, サーボ): 回転指令 [deg]} を返す. 移動の前後と行き過ぎた先で接触する面をすべて回す."""
-    occupied = {c: i for i, c in positions.items()}
-    source = positions[module]
+    """
+    {(ID, サーボ): 回転指令 [deg]} を返す. 移動の前後と行き過ぎた先で接触する面をすべて回す.
+
+    module は 1 台の ID か、まとめて動かす ID の並び (塊)。塊では、塊と残りの間の面だけを回す。
+    """
+    group = set(moving_ids(module))
+    occupied = {c: i for i, c in positions.items() if i not in group}
     commands = {}
+    for module in sorted(group):
+        _add_commands(commands, occupied, module, positions[module], step, speed_deg)
+    return commands
+
+
+def _add_commands(commands, occupied, module, source, step, speed_deg):
+    """Commands に、module が source から step 動くときに回す、残り (occupied) との面の指令を足す."""
     destination = add(source, step)
     beyond = add(destination, step)
     # 2 マス先にモジュールがいるとき、隣の面のサーボはそのモジュールを押してしまう
@@ -48,12 +59,14 @@ def servo_commands(positions, module, step, speed_deg):
                 angle = -speed_deg * np.dot(DRIVES[upper_face], relative)
             if commands.setdefault(key, float(angle)) != float(angle):
                 raise ValueError(f'サーボ {key} への指令が食い違っています')
-    return commands
 
 
 def build_plan(initial, moves, goal, speed_deg=100.0):
     """
     手の列 [(ID, 移動量), ...] を検査して計画 (JSON にできる dict) にする.
+
+    ID の代わりに ID の並びを書くと、塊をまとめて動かす手になる。その手の 'module' と 'from'/'to' は
+    並びの先頭のモジュールのもので、'modules' に塊の全 ID が入る。
 
     実行できない手が混ざっている、または目標形状に着かないなら ValueError。
     """
@@ -63,12 +76,15 @@ def build_plan(initial, moves, goal, speed_deg=100.0):
     for module, step in moves:
         check_move(positions, module, step)
         commands = servo_commands(positions, module, step, speed_deg)
-        source = positions[module]
-        positions = {**positions, module: add(source, step)}
+        group = moving_ids(module)
+        lead = group[0]
+        source = positions[lead]
+        positions = {**positions, **{i: add(positions[i], step) for i in group}}
         steps.append({
-            'module': module,
+            'module': lead,
+            **({'modules': list(group)} if len(group) > 1 else {}),
             'from': source,
-            'to': positions[module],
+            'to': positions[lead],
             'duration_s': duration,
             'commands': [
                 {'module': m, 'servo': s, 'face': FACES[s], 'angle_deg': a}

@@ -60,6 +60,7 @@ def assign_ids(plan, positions, edge_length, tolerance):
     steps = [{
         **step,
         'module': table[step['module']],
+        **({'modules': [table[i] for i in step['modules']]} if 'modules' in step else {}),
         'commands': [{**c, 'module': table[c['module']]} for c in step['commands']],
         'positions': {table[i]: cell for i, cell in step['positions'].items()},
     } for step in plan['steps']]

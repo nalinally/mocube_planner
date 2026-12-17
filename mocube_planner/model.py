@@ -1,5 +1,8 @@
 """
-mocube の変形のモデル: 状態 (ID -> 格子座標) と、1 台を 1 マス動かす手の検査.
+mocube の変形のモデル: 状態 (ID -> 格子座標) と、1 台または塊を 1 マス動かす手の検査.
+
+塊の手は、ID0 を含まない連結なモジュールの組をまとめて 1 マス平行移動する。
+塊と残りの間の接触面 (動く向きと平行なもの) のサーボをすべて回すので、塊も残りもそれぞれ 1 つの剛体として動く。
 
 ROS に依存しないので単体テストできる。
 ID0 は原点に固定で、シナリオファイルでは static のモジュールが ID0 になる。
@@ -47,22 +50,39 @@ def is_connected(cells):
     return len(seen) == len(cells)
 
 
+def moving_ids(module):
+    """手の module (ID か ID の並び) を ID のタプルにする."""
+    return (module,) if isinstance(module, int) else tuple(module)
+
+
 def check_move(positions, module, step):
-    """Mocube で実行できない手なら ValueError."""
-    occupied = {c: i for i, c in positions.items()}
-    source = positions[module]
-    target = add(source, step)
-    if module == 0:
+    """
+    Mocube で実行できない手なら ValueError.
+
+    module は 1 台の ID か、まとめて動かす ID の並び (塊)。
+    """
+    group = moving_ids(module)
+    name = f'ID{group[0]}' if len(group) == 1 else f'塊 {list(group)}'
+    if 0 in group:
         raise ValueError('ID0 は動かせません')
+    if len(set(group)) != len(group) or not group:
+        raise ValueError(f'動かすモジュールの並びが正しくありません: {list(group)}')
     if sorted(map(abs, step)) != [0, 0, 1]:
         raise ValueError(f'1 軸 1 マスの移動ではありません: {step}')
-    if target in occupied:
-        raise ValueError(f'ID{module}: 移動先がふさがっています')
+    sources = [positions[i] for i in group]
+    rest = {c for i, c in positions.items() if i not in group}
+    if any(add(c, step) in rest for c in sources):
+        raise ValueError(f'{name}: 移動先がふさがっています')
+    if not is_connected(sources):
+        raise ValueError(f'{name}: 塊がつながっていません')
     sides = [s for s in SIDES if dot(s, step) == 0]
-    if not any(add(source, s) in occupied and add(target, s) in occupied for s in sides):
-        raise ValueError(f'ID{module}: 移動の前後で同じ側の支えがありません')
-    if not is_connected(c for c in occupied if c != source):
-        raise ValueError(f'ID{module}: 動かすと全体が分かれます')
+    if not any(add(c, s) in rest and add(add(c, step), s) in rest
+               for c in sources for s in sides):
+        raise ValueError(f'{name}: 移動の前後で同じ側の支えがありません')
+    if not is_connected(rest):
+        raise ValueError(f'{name}: 動かすと全体が分かれます')
+    if not is_connected(rest | {add(c, step) for c in sources}):
+        raise ValueError(f'{name}: 動かしたあと全体が分かれます')
 
 
 def unreachable_reason(initial, goal):

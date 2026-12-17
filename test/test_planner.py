@@ -93,3 +93,28 @@ def test_servo_commands_cover_contact_beyond_the_destination():
 def test_servo_commands_do_not_push_a_module_two_cells_ahead():
     positions = {0: (0, 0, 0), 1: (-1, 0, 0), 2: (0, 1, 0), 3: (0, 2, 0), 4: (-1, 2, 0)}
     assert (3, 5) not in servo_commands(positions, 1, (0, 1, 0), 100.0)
+
+
+# 床に ID0 (0,0,0)・ID1 (1,0,0)・ID2 (2,0,0)、ID1 の上に ID3、ID2 の上に ID4
+ROW = {0: (0, 0, 0), 1: (1, 0, 0), 2: (2, 0, 0), 3: (1, 0, 1), 4: (2, 0, 1)}
+
+
+def test_check_move_accepts_a_column_sliding_up():
+    check_move(ROW, (2, 4), (0, 0, 1))
+
+
+@pytest.mark.parametrize('group, step, message', [
+    ((0, 1), (0, 0, 1), 'ID0'),
+    ((3, 2), (0, 1, 0), 'つながっていません'),
+    ((1, 2, 3, 4), (0, 0, 1), '支え'),
+    ((2, 4), (1, 0, 0), '支え'),
+])
+def test_check_move_rejects_group(group, step, message):
+    with pytest.raises(ValueError, match=message):
+        check_move(ROW, group, step)
+
+
+def test_servo_commands_for_a_group_drive_only_faces_to_the_rest():
+    commands = servo_commands(ROW, (2, 4), (0, 0, 1), 100.0)
+    # ID1-ID2 と ID3-ID4 の x の面だけ。塊の中の ID2-ID4 の面は回さない
+    assert commands == {(1, 2): 100.0, (3, 2): 100.0}
