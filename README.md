@@ -57,6 +57,9 @@ ros2 run mocube_planner plan $S/bench_to_tower_initial.json $S/bench_to_tower_fi
 検査を通っても、残りや塊が、動く向きと平行な面だけでつながっていないと、`mocube_estimator` はその一部も押されて
 動くとみなすので、再生の誤差で落ちます (実機でも、押されたときに支えているのが磁石だけになります)。
 
+`bench_to_tower`: 床に 4 台並べ、左から 2 台目の上に 1 台載せたベンチ (高さ 2) から、逆 T 字の塔 (高さ 3) への 6 手。
+x-z 平面だけで動き、上に持ち上げるのは 1 台 (2 手目) と 2 台の縦の組 (4 手目) です。シミュレータでは 6 手とも成功します。
+ID0 の位置 (左端の床) には、実機の ID1 を置きます (`state_estimator` は ID0 がいないとき、最小の ID を原点に置くため)。
 
 ## 動きの定義 (`moves/Mocube.json`)
 

@@ -1,0 +1,11 @@
+{
+  "name": "Bench",
+  "description": "5 台のベンチ (高さ 2)。x-z 平面に、床に 4 台並べ、左から 2 台目の上に 1 台載せる",
+  "modules": [
+    {"position": [0, 0, 0], "static": true},
+    {"position": [1, 0, 0], "static": false},
+    {"position": [2, 0, 0], "static": false},
+    {"position": [3, 0, 0], "static": false},
+    {"position": [1, 0, 1], "static": false}
+  ]
+}

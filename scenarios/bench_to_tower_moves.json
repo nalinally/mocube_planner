@@ -1,0 +1,11 @@
+{
+  "description": "ベンチ (高さ 2) から逆 T 字の塔 (高さ 3) への 6 手。ID は bench_to_tower_initial.json の並び (static が ID0)",
+  "moves": [
+    {"modules": [4], "step": [1, 0, 0]},
+    {"modules": [3], "step": [0, 0, 1]},
+    {"modules": [3, 4], "step": [-1, 0, 0]},
+    {"modules": [2, 3], "step": [0, 0, 1]},
+    {"modules": [3], "step": [-1, 0, 0]},
+    {"modules": [2], "step": [0, 0, -1]}
+  ]
+}

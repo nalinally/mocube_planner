@@ -4,6 +4,7 @@ from pathlib import Path
 from mocube_planner.backends.pathfinder import parse_scen, PathfinderBackend, to_module_moves
 from mocube_planner.commands import build_plan, EDGE_LENGTH, replay, servo_commands
 from mocube_planner.model import check_move, contacts, load_scenario, unreachable_reason
+from mocube_planner.plan import load_sequence
 import pytest
 
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -93,6 +94,22 @@ def test_servo_commands_cover_contact_beyond_the_destination():
 def test_servo_commands_do_not_push_a_module_two_cells_ahead():
     positions = {0: (0, 0, 0), 1: (-1, 0, 0), 2: (0, 1, 0), 3: (0, 2, 0), 4: (-1, 2, 0)}
     assert (3, 5) not in servo_commands(positions, 1, (0, 1, 0), 100.0)
+
+
+BENCH = PACKAGE / 'scenarios' / 'bench_to_tower_initial.json'
+TOWER = PACKAGE / 'scenarios' / 'bench_to_tower_final.json'
+BENCH_MOVES = PACKAGE / 'scenarios' / 'bench_to_tower_moves.json'
+
+
+def test_bench_to_tower_grows_taller_with_group_moves():
+    initial = load_scenario(BENCH)
+    goal = set(load_scenario(TOWER).values())
+    # 1 台ずつの手では高さを伸ばせない
+    assert unreachable_reason(initial, goal)
+    plan = build_plan(initial, load_sequence(BENCH_MOVES), goal)
+    assert replay(plan) < 1e-6
+    lift = plan['steps'][3]
+    assert lift['modules'] == [2, 3] and lift['from'] == (2, 0, 0) and lift['to'] == (2, 0, 1)
 
 
 # 床に ID0 (0,0,0)・ID1 (1,0,0)・ID2 (2,0,0)、ID1 の上に ID3、ID2 の上に ID4
