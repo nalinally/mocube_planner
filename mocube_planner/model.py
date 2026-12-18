@@ -55,6 +55,25 @@ def is_connected(cells):
     return len(seen) == len(cells)
 
 
+def clusters(cells):
+    """格子点の集まりを、面でつながった塊 (格子点の集合) のリストに分ける."""
+    remaining = set(cells)
+    found = []
+    while remaining:
+        stack = [remaining.pop()]
+        cluster = set(stack)
+        while stack:
+            cell = stack.pop()
+            for side in SIDES:
+                neighbor = add(cell, side)
+                if neighbor in remaining:
+                    remaining.discard(neighbor)
+                    cluster.add(neighbor)
+                    stack.append(neighbor)
+        found.append(cluster)
+    return found
+
+
 def moving_ids(module):
     """手の module (ID か ID の並び) を ID のタプルにする."""
     return (module,) if isinstance(module, int) else tuple(module)
@@ -64,7 +83,8 @@ def check_move(positions, module, step):
     """
     Mocube で実行できない手なら ValueError.
 
-    module は 1 台の ID か、まとめて動かす ID の並び (塊)。
+    module は 1 台の ID か、まとめて動かす ID の並び。並びは 1 つにつながっていなくてよく、
+    離れた塊がいくつかあれば、それらを同じ向きに同時に動かす手になる (塊ごとに支えが要る)。
     """
     group = moving_ids(module)
     name = f'ID{group[0]}' if len(group) == 1 else f'塊 {list(group)}'
@@ -78,12 +98,12 @@ def check_move(positions, module, step):
     rest = {c for i, c in positions.items() if i not in group}
     if any(add(c, step) in rest for c in sources):
         raise ValueError(f'{name}: 移動先がふさがっています')
-    if not is_connected(sources):
-        raise ValueError(f'{name}: 塊がつながっていません')
     sides = [s for s in SIDES if dot(s, step) == 0]
-    if not any(add(c, s) in rest and add(add(c, step), s) in rest
-               for c in sources for s in sides):
-        raise ValueError(f'{name}: 移動の前後で同じ側の支えがありません')
+    for cluster in clusters(sources):
+        if not any(add(c, s) in rest and add(add(c, step), s) in rest
+                   for c in cluster for s in sides):
+            where = '' if len(cluster) == len(sources) else f' ({sorted(cluster)} の塊)'
+            raise ValueError(f'{name}: 移動の前後で同じ側の支えがありません{where}')
     if not is_connected(rest):
         raise ValueError(f'{name}: 動かすと全体が分かれます')
     if not is_connected(rest | {add(c, step) for c in sources}):

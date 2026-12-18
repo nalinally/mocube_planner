@@ -1,0 +1,46 @@
+{
+  "name": "U after step 2",
+  "description": "u_to_t の 2 手目のあと。左端の縦の 2 台 (ID2, ID4) と右端の ID3 が同時に 1 マス上がる",
+  "modules": [
+    {
+      "position": [
+        1,
+        0,
+        0
+      ],
+      "static": true
+    },
+    {
+      "position": [
+        0,
+        0,
+        1
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        2,
+        0,
+        1
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        0,
+        0,
+        2
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        1,
+        0,
+        1
+      ],
+      "static": false
+    }
+  ]
+}

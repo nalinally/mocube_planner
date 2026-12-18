@@ -155,9 +155,17 @@ def test_check_move_accepts_a_column_sliding_up():
     check_move(ROW, (3, 5), (0, 0, 1))
 
 
+def test_check_move_accepts_separate_groups_moving_the_same_way():
+    # 床に ID1 を挟んで ID2 と ID3、ID2 の上に ID4、ID1 の上に ID5。{ID2, ID4} と {ID3} を同時に上へ
+    u = {1: (0, 0, 0), 2: (-1, 0, 0), 3: (1, 0, 0), 4: (-1, 0, 1), 5: (0, 0, 1)}
+    check_move(u, (2, 4, 3), (0, 0, 1))
+    assert servo_commands(u, (2, 4, 3), (0, 0, 1), 100.0) == {
+        (2, 2): -100.0, (4, 2): -100.0, (1, 2): 100.0, (5, 2): 100.0}
+
+
 @pytest.mark.parametrize('group, step, message', [
     ((1, 2), (0, 0, 1), 'ID1'),
-    ((4, 3), (0, 1, 0), 'つながっていません'),
+    ((4, 3), (0, 1, 0), 'の塊'),
     ((2, 3, 4, 5), (0, 0, 1), '支え'),
     ((3, 5), (1, 0, 0), '支え'),
 ])
@@ -185,7 +193,7 @@ def test_u_to_t_golden_is_stable():
     expected = build_plan(initial, load_sequence(U_MOVES), goal, area=Area(-1, -1))
     assert plan == normalized(expected)
     assert replay(expected) < 1e-6
-    assert len(expected['steps']) == 6
+    assert len(expected['steps']) == 4  # 探した 6 手のうち、同じ向きの 2 手ずつを同時の手にまとめた
 
 
 def test_search_finds_stable_u_to_t():
