@@ -121,7 +121,7 @@
           "module": 11,
           "servo": 3,
           "face": "d",
-          "angle_deg": -100.0
+          "angle_deg": 100.0
         }
       ],
       "positions": {
@@ -226,19 +226,19 @@
           "module": 11,
           "servo": 4,
           "face": "l",
-          "angle_deg": -100.0
+          "angle_deg": 100.0
         },
         {
           "module": 13,
           "servo": 4,
           "face": "l",
-          "angle_deg": 100.0
+          "angle_deg": -100.0
         },
         {
           "module": 14,
           "servo": 4,
           "face": "l",
-          "angle_deg": 100.0
+          "angle_deg": -100.0
         }
       ],
       "positions": {
@@ -337,19 +337,19 @@
           "module": 12,
           "servo": 4,
           "face": "l",
-          "angle_deg": -100.0
+          "angle_deg": 100.0
         },
         {
           "module": 14,
           "servo": 4,
           "face": "l",
-          "angle_deg": 100.0
+          "angle_deg": -100.0
         },
         {
           "module": 15,
           "servo": 4,
           "face": "l",
-          "angle_deg": 100.0
+          "angle_deg": -100.0
         }
       ],
       "positions": {
@@ -460,7 +460,7 @@
           "module": 14,
           "servo": 3,
           "face": "d",
-          "angle_deg": -100.0
+          "angle_deg": 100.0
         }
       ],
       "positions": {
@@ -559,7 +559,7 @@
           "module": 10,
           "servo": 5,
           "face": "b",
-          "angle_deg": -100.0
+          "angle_deg": 100.0
         },
         {
           "module": 11,
@@ -571,7 +571,7 @@
           "module": 13,
           "servo": 5,
           "face": "b",
-          "angle_deg": -100.0
+          "angle_deg": 100.0
         }
       ],
       "positions": {
@@ -670,7 +670,7 @@
           "module": 11,
           "servo": 4,
           "face": "l",
-          "angle_deg": 100.0
+          "angle_deg": -100.0
         },
         {
           "module": 12,
@@ -682,13 +682,13 @@
           "module": 12,
           "servo": 4,
           "face": "l",
-          "angle_deg": -100.0
+          "angle_deg": 100.0
         },
         {
           "module": 14,
           "servo": 4,
           "face": "l",
-          "angle_deg": 100.0
+          "angle_deg": -100.0
         }
       ],
       "positions": {
@@ -793,7 +793,7 @@
           "module": 7,
           "servo": 5,
           "face": "b",
-          "angle_deg": 100.0
+          "angle_deg": -100.0
         }
       ],
       "positions": {
@@ -904,7 +904,7 @@
           "module": 7,
           "servo": 4,
           "face": "l",
-          "angle_deg": 100.0
+          "angle_deg": -100.0
         }
       ],
       "positions": {
@@ -1108,7 +1108,7 @@
           "module": 6,
           "servo": 3,
           "face": "d",
-          "angle_deg": 100.0
+          "angle_deg": -100.0
         }
       ],
       "positions": {

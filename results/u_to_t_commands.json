@@ -57,7 +57,7 @@
           "module": 5,
           "servo": 3,
           "face": "d",
-          "angle_deg": -100.0
+          "angle_deg": 100.0
         }
       ],
       "positions": {
@@ -178,7 +178,7 @@
           "module": 4,
           "servo": 3,
           "face": "d",
-          "angle_deg": 100.0
+          "angle_deg": -100.0
         }
       ],
       "positions": {
