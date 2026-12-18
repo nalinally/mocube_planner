@@ -1,19 +1,19 @@
 """
 探索器: 重さと床を考えて手の列を探す (Pathfinder を使わない).
 
-1 台の手に加えて、塊の手 (ID0 を含まない、つながった max_group 台までの組) も探す。
+1 台の手に加えて、塊の手 (ID1 を含まない、つながった max_group 台までの組) も探す。
 どの手も model.check_move に加えて stability.check_motion (接地の範囲と、途中も含めた安定) を満たす。
 見つけた手は 1 手ずつ mocube_estimator の積算で再生し、指令どおりに動かない手があれば
 その手を除いて探し直す。
 
-モジュールは区別せずに形 (座標の集合) で探し、最後に ID を振る。ID0 は動かない。
+モジュールは区別せずに形 (座標の集合) で探し、最後に ID を振る。ID1 は動かない。
 """
 
 import heapq
 import itertools
 
 from mocube_planner.commands import build_plan, MAX_REPLAY_ERROR, replay, servo_commands
-from mocube_planner.model import add, check_move, SIDES
+from mocube_planner.model import add, check_move, SIDES, STATIC_ID
 from mocube_planner.stability import check_motion
 
 
@@ -61,10 +61,10 @@ class SearchBackend:
 
     def find_moves(self, initial, goal):
         """{ID: 座標} と目標の座標の集合から、手の列 [(ID または ID のタプル, 移動量), ...] を返す."""
-        origin = initial[0]
+        origin = initial[STATIC_ID]
         goal = frozenset(goal)
         if origin not in goal:
-            raise NoSolution('目標形状に ID0 の位置 (原点) がありません')
+            raise NoSolution(f'目標形状に ID{STATIC_ID} の位置 (原点) がありません')
         if len(goal) != len(initial):
             raise NoSolution('目標形状のモジュール数が初期形状と違います')
         banned = set()
@@ -80,9 +80,9 @@ class SearchBackend:
 
     @staticmethod
     def _positions(origin, cells):
-        """形を ID0 が原点の {ID: 座標} にする (ID0 以外の ID は仮)."""
+        """形を ID1 が原点の {ID: 座標} にする (ID1 以外の ID は仮)."""
         others = sorted(c for c in cells if c != origin)
-        return {0: origin, **dict(enumerate(others, 1))}
+        return {STATIC_ID: origin, **dict(enumerate(others, STATIC_ID + 1))}
 
     def _valid(self, positions, group_ids, step):
         module = group_ids[0] if len(group_ids) == 1 else tuple(group_ids)

@@ -1,10 +1,11 @@
-"""計画の JSON を GIF アニメーションにする. ID0 は赤、動くモジュール (塊) は橙で描く."""
+"""計画の JSON を GIF アニメーションにする. ID1 (動かないモジュール) は赤、動くモジュール (塊) は橙で描く."""
 
 import argparse
 import json
 
 from matplotlib.animation import FuncAnimation, PillowWriter
 import matplotlib.pyplot as plt
+from mocube_planner.model import STATIC_ID
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 import numpy as np
 
@@ -49,7 +50,8 @@ def main():
         positions, moving, title = all_frames[index]
         axes.clear()
         for module, position in positions.items():
-            color = '#d62728' if module == 0 else '#ff9f1c' if module in moving else '#8ecae6'
+            color = ('#d62728' if module == STATIC_ID
+                     else '#ff9f1c' if module in moving else '#8ecae6')
             polygons = [[position + np.array(v) for v in face] for face in CUBE_FACES]
             axes.add_collection3d(Poly3DCollection(
                 polygons, facecolor=color, edgecolor='#333333', linewidth=0.5, alpha=0.9))

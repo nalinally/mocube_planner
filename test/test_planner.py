@@ -42,10 +42,10 @@ def test_build_plan_rejects_wrong_goal():
 
 
 @pytest.mark.parametrize('positions, module, step, message', [
-    ({0: (0, 0, 0), 1: (0, 1, 0)}, 0, (1, 0, 0), 'ID0'),
-    ({0: (0, 0, 0), 1: (0, 1, 0), 2: (0, 2, 0)}, 1, (0, 1, 0), 'ふさがって'),
-    ({0: (0, 0, 0), 1: (0, 1, 0)}, 1, (1, 0, 0), '支え'),
-    ({0: (0, 0, 0), 1: (0, 1, 0), 2: (1, 0, 0), 3: (1, 1, 0)}, 1, (1, 1, 0), '1 軸 1 マス'),
+    ({1: (0, 0, 0), 2: (0, 1, 0)}, 1, (1, 0, 0), 'ID1'),
+    ({1: (0, 0, 0), 2: (0, 1, 0), 3: (0, 2, 0)}, 2, (0, 1, 0), 'ふさがって'),
+    ({1: (0, 0, 0), 2: (0, 1, 0)}, 2, (1, 0, 0), '支え'),
+    ({1: (0, 0, 0), 2: (0, 1, 0), 3: (1, 0, 0), 4: (1, 1, 0)}, 2, (1, 1, 0), '1 軸 1 マス'),
 ])
 def test_check_move_rejects(positions, module, step, message):
     with pytest.raises(ValueError, match=message):
@@ -53,7 +53,7 @@ def test_check_move_rejects(positions, module, step, message):
 
 
 def test_contacts_order_by_axis():
-    assert contacts({0: (0, 0, 0), 1: (0, 1, 0), 2: (0, 0, -1)}) == {(0, 1, 1), (2, 0, 2)}
+    assert contacts({1: (0, 0, 0), 2: (0, 1, 0), 3: (0, 0, -1)}) == {(1, 2, 1), (3, 1, 2)}
 
 
 def test_block_to_chair_is_unreachable_one_module_at_a_time():
@@ -83,19 +83,19 @@ def test_backend_reports_missing_binary(tmp_path):
 
 
 def test_servo_commands_cover_contact_beyond_the_destination():
-    # ID1 が ID0, ID2 の +x 側を +y へ。ID3 は行き過ぎたときにだけ接する
-    positions = {0: (0, 0, 0), 1: (1, 0, 0), 2: (0, 1, 0), 3: (0, 2, 0)}
-    assert (3, 5) not in servo_commands({i: c for i, c in positions.items() if i != 3},
-                                        1, (0, 1, 0), 100.0)
-    assert (1, 5) in servo_commands(positions, 1, (0, 1, 0), 100.0)
-    # ID1 が -x 側のときは、相手の b 面のサーボを回す
-    positions = {0: (0, 0, 0), 1: (-1, 0, 0), 2: (0, 1, 0), 3: (0, 2, 0)}
-    assert (3, 5) in servo_commands(positions, 1, (0, 1, 0), 100.0)
+    # ID2 が ID1, ID3 の +x 側を +y へ。ID4 は行き過ぎたときにだけ接する
+    positions = {1: (0, 0, 0), 2: (1, 0, 0), 3: (0, 1, 0), 4: (0, 2, 0)}
+    assert (4, 5) not in servo_commands({i: c for i, c in positions.items() if i != 4},
+                                        2, (0, 1, 0), 100.0)
+    assert (2, 5) in servo_commands(positions, 2, (0, 1, 0), 100.0)
+    # ID2 が -x 側のときは、相手の b 面のサーボを回す
+    positions = {1: (0, 0, 0), 2: (-1, 0, 0), 3: (0, 1, 0), 4: (0, 2, 0)}
+    assert (4, 5) in servo_commands(positions, 2, (0, 1, 0), 100.0)
 
 
 def test_servo_commands_do_not_push_a_module_two_cells_ahead():
-    positions = {0: (0, 0, 0), 1: (-1, 0, 0), 2: (0, 1, 0), 3: (0, 2, 0), 4: (-1, 2, 0)}
-    assert (3, 5) not in servo_commands(positions, 1, (0, 1, 0), 100.0)
+    positions = {1: (0, 0, 0), 2: (-1, 0, 0), 3: (0, 1, 0), 4: (0, 2, 0), 5: (-1, 2, 0)}
+    assert (4, 5) not in servo_commands(positions, 2, (0, 1, 0), 100.0)
 
 
 BENCH = PACKAGE / 'scenarios' / 'bench_to_tower_initial.json'
@@ -111,7 +111,7 @@ def test_bench_to_tower_grows_taller_with_group_moves():
     plan = build_plan(initial, load_sequence(BENCH_MOVES), goal, area=Area(0, -1))
     assert replay(plan) < 1e-6
     lift = plan['steps'][1]
-    assert lift['modules'] == [2, 4] and lift['from'] == (2, 0, 0) and lift['to'] == (2, 0, 1)
+    assert lift['modules'] == [3, 5] and lift['from'] == (2, 0, 0) and lift['to'] == (2, 0, 1)
     assert plan['ground_area'] == {'x': [0, 2], 'y': [-1, 1]}
 
 
@@ -147,19 +147,19 @@ def test_search_reports_no_solution_with_single_moves():
         SearchBackend(find_area([initial.values(), goal]), max_group=1).find_moves(initial, goal)
 
 
-# 床に ID0 (0,0,0)・ID1 (1,0,0)・ID2 (2,0,0)、ID1 の上に ID3、ID2 の上に ID4
-ROW = {0: (0, 0, 0), 1: (1, 0, 0), 2: (2, 0, 0), 3: (1, 0, 1), 4: (2, 0, 1)}
+# 床に ID1 (0,0,0)・ID2 (1,0,0)・ID3 (2,0,0)、ID2 の上に ID4、ID3 の上に ID5
+ROW = {1: (0, 0, 0), 2: (1, 0, 0), 3: (2, 0, 0), 4: (1, 0, 1), 5: (2, 0, 1)}
 
 
 def test_check_move_accepts_a_column_sliding_up():
-    check_move(ROW, (2, 4), (0, 0, 1))
+    check_move(ROW, (3, 5), (0, 0, 1))
 
 
 @pytest.mark.parametrize('group, step, message', [
-    ((0, 1), (0, 0, 1), 'ID0'),
-    ((3, 2), (0, 1, 0), 'つながっていません'),
-    ((1, 2, 3, 4), (0, 0, 1), '支え'),
-    ((2, 4), (1, 0, 0), '支え'),
+    ((1, 2), (0, 0, 1), 'ID1'),
+    ((4, 3), (0, 1, 0), 'つながっていません'),
+    ((2, 3, 4, 5), (0, 0, 1), '支え'),
+    ((3, 5), (1, 0, 0), '支え'),
 ])
 def test_check_move_rejects_group(group, step, message):
     with pytest.raises(ValueError, match=message):
@@ -167,6 +167,6 @@ def test_check_move_rejects_group(group, step, message):
 
 
 def test_servo_commands_for_a_group_drive_only_faces_to_the_rest():
-    commands = servo_commands(ROW, (2, 4), (0, 0, 1), 100.0)
-    # ID1-ID2 と ID3-ID4 の x の面だけ。塊の中の ID2-ID4 の面は回さない
-    assert commands == {(1, 2): 100.0, (3, 2): 100.0}
+    commands = servo_commands(ROW, (3, 5), (0, 0, 1), 100.0)
+    # ID2-ID3 と ID4-ID5 の x の面だけ。塊の中の ID3-ID5 の面は回さない
+    assert commands == {(2, 2): 100.0, (4, 2): 100.0}

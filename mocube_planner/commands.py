@@ -8,7 +8,7 @@
 
 from mocube_estimator.estimator import Estimator
 from mocube_estimator.geometry import DRIVES, FACES, NEGATIVE_FACE, POSITIVE_FACE
-from mocube_planner.model import add, check_move, dot, moving_ids, SIDES
+from mocube_planner.model import add, check_move, dot, moving_ids, SIDES, STATIC_ID
 from mocube_planner.stability import check_motion
 import numpy as np
 
@@ -118,6 +118,7 @@ def build_plan(initial, moves, goal, speed_deg=100.0, area=None):
 def replay(plan):
     """計画の指令を積算し、各手の後の格子からのずれの最大値 [m] を返す."""
     estimator = Estimator(EDGE_LENGTH, SPEED_GAIN)
+    estimator.anchor_id = STATIC_ID  # 計画では ID1 が動かない
     estimator.update_modules([(i, True) for i in plan['initial']])
     estimator.set_grid_positions(plan['initial'], 0.0)
     worst = 0.0

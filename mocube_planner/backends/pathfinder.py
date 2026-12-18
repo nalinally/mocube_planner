@@ -10,7 +10,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from mocube_planner.model import add
+from mocube_planner.model import add, STATIC_ID
 
 TENSOR_PADDING = 3
 
@@ -79,9 +79,9 @@ class PathfinderBackend:
     def find_moves(self, initial, goal):
         """手の列を探す. 見つからなければ RuntimeError."""
         goal = set(goal)
-        static_cell = initial[0]
+        static_cell = initial[STATIC_ID]
         if static_cell not in goal:
-            raise ValueError(f'ID0 の位置 {static_cell} が目標形状に含まれていません')
+            raise ValueError(f'ID{STATIC_ID} の位置 {static_cell} が目標形状に含まれていません')
         if len(goal) != len(initial):
             raise ValueError(f'モジュール数が違います: 初期 {len(initial)}, 目標 {len(goal)}')
 

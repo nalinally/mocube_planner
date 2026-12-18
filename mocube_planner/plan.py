@@ -36,7 +36,8 @@ def load_sequence(path):
     """
     手の列の JSON を [(ID または ID のタプル, 移動量), ...] にする.
 
-    形: {"moves": [{"modules": [3, 4], "step": [0, 0, 1]}, ...]}。ID はシナリオの ID (static が ID0)。
+    形: {"moves": [{"modules": [4, 5], "step": [0, 0, 1]}, ...]}。
+    ID はシナリオの ID (static が ID1、残りが並び順に ID2, ID3, ...)。
     """
     moves = []
     for move in json.loads(Path(path).read_text(encoding='utf-8'))['moves']:

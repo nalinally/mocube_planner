@@ -1,17 +1,21 @@
 """
 mocube の変形のモデル: 状態 (ID -> 格子座標) と、1 台または塊を 1 マス動かす手の検査.
 
-塊の手は、ID0 を含まない連結なモジュールの組をまとめて 1 マス平行移動する。
+塊の手は、ID1 を含まない連結なモジュールの組をまとめて 1 マス平行移動する。
 塊と残りの間の接触面 (動く向きと平行なもの) のサーボをすべて回すので、塊も残りもそれぞれ 1 つの剛体として動く。
 
 ROS に依存しないので単体テストできる。
-ID0 は原点に固定で、シナリオファイルでは static のモジュールが ID0 になる。
+ID は 1 から振る (実機の ID と同じく 1 始まり)。ID1 (STATIC_ID) は原点に固定で、
+シナリオファイルでは static のモジュールが ID1、残りが並び順に ID2, ID3, ... になる。
 """
 
 import json
 from pathlib import Path
 
 from mocube_estimator.geometry import contacts  # noqa: F401  (ここからも使えるようにする)
+
+# 動かないモジュールの ID。シナリオの static のモジュールで、原点にいる
+STATIC_ID = 1
 
 SIDES = tuple(
     tuple((sign if axis == i else 0) for i in range(3))
@@ -27,13 +31,14 @@ def dot(a, b):
 
 
 def load_scenario(path):
-    """シナリオの JSON を {ID: 座標} で返す. static のモジュールが ID0 で、その座標が原点."""
+    """シナリオの JSON を {ID: 座標} で返す. static のモジュールが ID1 で、その座標が原点."""
     modules = json.loads(Path(path).read_text(encoding='utf-8'))['modules']
     modules.sort(key=lambda m: not m.get('static', False))
     if sum(m.get('static', False) for m in modules) != 1:
-        raise ValueError('static のモジュール (ID0) はちょうど 1 台にしてください')
+        raise ValueError('static のモジュール (ID1) はちょうど 1 台にしてください')
     origin = modules[0]['position']
-    return {i: tuple(p - o for p, o in zip(m['position'], origin)) for i, m in enumerate(modules)}
+    return {i: tuple(p - o for p, o in zip(m['position'], origin))
+            for i, m in enumerate(modules, STATIC_ID)}
 
 
 def is_connected(cells):
@@ -63,8 +68,8 @@ def check_move(positions, module, step):
     """
     group = moving_ids(module)
     name = f'ID{group[0]}' if len(group) == 1 else f'塊 {list(group)}'
-    if 0 in group:
-        raise ValueError('ID0 は動かせません')
+    if STATIC_ID in group:
+        raise ValueError(f'ID{STATIC_ID} は動かせません')
     if len(set(group)) != len(group) or not group:
         raise ValueError(f'動かすモジュールの並びが正しくありません: {list(group)}')
     if sorted(map(abs, step)) != [0, 0, 1]:
