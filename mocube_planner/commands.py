@@ -2,7 +2,7 @@
 手の列をサーボ指令の列 (計画) に変換し、mocube_estimator の積算で再生して確かめる.
 
 動くモジュール (または塊) が残りと接触しているすべての面で、同じ相対移動になるようサーボを回す。
-赤外線を受けずに 1.5 マスまで行き過ぎたときに、止まったピニオンにかみ込まないよう、
+赤外線を受けずに行き過ぎたとき (move_server が戻り始めるのは約 1.14 マス) に、止まったピニオンにかみ込まないよう、
 2 マス先が空いていれば、そこで接する面のサーボも回しておく。
 """
 
@@ -12,7 +12,8 @@ from mocube_planner.model import add, check_move, dot, moving_ids, SIDES
 import numpy as np
 
 EDGE_LENGTH_MM = 113.1  # state_estimator と move_server の edge_length_mm
-SPEED_GAIN_MM = 0.2     # state_estimator と move_server の speed_gain_mm [mm/s/deg]
+# 速さ 10 で 3.5 秒 + 速さ 3 で 3 秒 (計 44 deg·s) で 1 マス (113.1 mm) 進む、として決めた値
+SPEED_GAIN_MM = 2.5705  # state_estimator と move_server の speed_gain_mm [mm/s/deg]
 EDGE_LENGTH = EDGE_LENGTH_MM / 1000.0
 SPEED_GAIN = SPEED_GAIN_MM / 1000.0
 MAX_REPLAY_ERROR = 0.001  # [m]
