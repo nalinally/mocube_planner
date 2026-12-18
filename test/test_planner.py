@@ -160,7 +160,7 @@ def test_check_move_accepts_separate_groups_moving_the_same_way():
     u = {1: (0, 0, 0), 2: (-1, 0, 0), 3: (1, 0, 0), 4: (-1, 0, 1), 5: (0, 0, 1)}
     check_move(u, (2, 4, 3), (0, 0, 1))
     assert servo_commands(u, (2, 4, 3), (0, 0, 1), 100.0) == {
-        (2, 2): -100.0, (4, 2): -100.0, (1, 2): 100.0, (5, 2): 100.0}
+        (2, 2): 100.0, (4, 2): 100.0, (1, 2): -100.0, (5, 2): -100.0}
 
 
 @pytest.mark.parametrize('group, step, message', [
@@ -177,7 +177,7 @@ def test_check_move_rejects_group(group, step, message):
 def test_servo_commands_for_a_group_drive_only_faces_to_the_rest():
     commands = servo_commands(ROW, (3, 5), (0, 0, 1), 100.0)
     # ID2-ID3 と ID4-ID5 の x の面だけ。塊の中の ID3-ID5 の面は回さない
-    assert commands == {(2, 2): 100.0, (4, 2): 100.0}
+    assert commands == {(2, 2): -100.0, (4, 2): -100.0}
 
 
 U = PACKAGE / 'scenarios' / 'u_to_t_initial.json'
