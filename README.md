@@ -95,6 +95,14 @@ ros2 run mocube_planner plan $S/bench_to_tower_initial.json $S/bench_to_tower_fi
 計画の ID は実機の ID と同じ 1..5 です。ID1 の位置 (左端の床) には実機の ID1 を置きます
 (`state_estimator` は ID0 がいないとき、最小の ID を原点に置くため)。
 
+`u_to_tower`: 床に 3 台並べ、両端の上に 1 台ずつ載せた U 字 (高さ 2) から、同じ逆 T 字の塔 (高さ 3) への 4 手。
+`--stable` で探したもので、接地はずっと x 0..2 に収まります。ID の置き方は `bench_to_tower` と同じです。
+
+1. 左上の ID4 を右へ 1 マス (真ん中の上)
+2. 右端の縦の 2 台 (ID3, ID5) を上へ 1 マス
+3. いちばん上の ID5 を左へ 1 マス (塔の 3 段目)
+4. ID3 を床へ戻す
+
 ## 動きの定義 (`moves/Mocube.json`)
 
 ```

@@ -170,3 +170,27 @@ def test_servo_commands_for_a_group_drive_only_faces_to_the_rest():
     commands = servo_commands(ROW, (3, 5), (0, 0, 1), 100.0)
     # ID2-ID3 と ID4-ID5 の x の面だけ。塊の中の ID3-ID5 の面は回さない
     assert commands == {(2, 2): 100.0, (4, 2): 100.0}
+
+
+U = PACKAGE / 'scenarios' / 'u_to_tower_initial.json'
+U_TOWER = PACKAGE / 'scenarios' / 'u_to_tower_final.json'
+U_MOVES = PACKAGE / 'scenarios' / 'u_to_tower_moves.json'
+
+
+def test_u_to_tower_golden_is_stable():
+    golden = PACKAGE / 'results' / 'u_to_tower_commands.json'
+    plan = json.loads(golden.read_text(encoding='utf-8'))
+    initial = load_scenario(U)
+    goal = set(load_scenario(U_TOWER).values())
+    expected = build_plan(initial, load_sequence(U_MOVES), goal, area=Area(0, -1))
+    assert plan == normalized(expected)
+    assert replay(expected) < 1e-6
+    assert len(expected['steps']) == 4
+
+
+def test_search_finds_stable_u_to_tower():
+    initial = load_scenario(U)
+    goal = set(load_scenario(U_TOWER).values())
+    area = find_area([initial.values(), goal])
+    plan = build_plan(initial, SearchBackend(area).find_moves(initial, goal), goal, area=area)
+    assert len(plan['steps']) == 4
