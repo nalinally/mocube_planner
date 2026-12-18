@@ -172,25 +172,25 @@ def test_servo_commands_for_a_group_drive_only_faces_to_the_rest():
     assert commands == {(2, 2): 100.0, (4, 2): 100.0}
 
 
-U = PACKAGE / 'scenarios' / 'u_to_tower_initial.json'
-U_TOWER = PACKAGE / 'scenarios' / 'u_to_tower_final.json'
-U_MOVES = PACKAGE / 'scenarios' / 'u_to_tower_moves.json'
+U = PACKAGE / 'scenarios' / 'u_to_t_initial.json'
+U_T = PACKAGE / 'scenarios' / 'u_to_t_final.json'
+U_MOVES = PACKAGE / 'scenarios' / 'u_to_t_moves.json'
 
 
-def test_u_to_tower_golden_is_stable():
-    golden = PACKAGE / 'results' / 'u_to_tower_commands.json'
+def test_u_to_t_golden_is_stable():
+    golden = PACKAGE / 'results' / 'u_to_t_commands.json'
     plan = json.loads(golden.read_text(encoding='utf-8'))
     initial = load_scenario(U)
-    goal = set(load_scenario(U_TOWER).values())
-    expected = build_plan(initial, load_sequence(U_MOVES), goal, area=Area(0, -1))
+    goal = set(load_scenario(U_T).values())
+    expected = build_plan(initial, load_sequence(U_MOVES), goal, area=Area(-1, -1))
     assert plan == normalized(expected)
     assert replay(expected) < 1e-6
-    assert len(expected['steps']) == 4
+    assert len(expected['steps']) == 6
 
 
-def test_search_finds_stable_u_to_tower():
+def test_search_finds_stable_u_to_t():
     initial = load_scenario(U)
-    goal = set(load_scenario(U_TOWER).values())
+    goal = set(load_scenario(U_T).values())
     area = find_area([initial.values(), goal])
     plan = build_plan(initial, SearchBackend(area).find_moves(initial, goal), goal, area=area)
-    assert len(plan['steps']) == 4
+    assert len(plan['steps']) == 6

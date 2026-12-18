@@ -1,9 +1,0 @@
-{
-  "description": "U 字 (高さ 2) から逆 T 字の塔 (高さ 3) への 4 手。plan --stable で探したもの。ID は u_to_tower_initial.json の並び (static が ID1、残りが並び順に ID2..ID5)",
-  "moves": [
-    {"modules": [4], "step": [1, 0, 0]},
-    {"modules": [3, 5], "step": [0, 0, 1]},
-    {"modules": [5], "step": [-1, 0, 0]},
-    {"modules": [3], "step": [0, 0, -1]}
-  ]
-}

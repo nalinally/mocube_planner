@@ -1,0 +1,11 @@
+{
+  "description": "U 字 (高さ 2) から T 字 (高さ 3) への 6 手。plan --stable で探したもの。ID は u_to_t_initial.json の並び (static が ID1、残りが並び順に ID2..ID5)",
+  "moves": [
+    {"modules": [5], "step": [-1, 0, 0]},
+    {"modules": [2, 4], "step": [0, 0, 1]},
+    {"modules": [4], "step": [1, 0, 0]},
+    {"modules": [2], "step": [0, 0, 1]},
+    {"modules": [3], "step": [0, 0, 1]},
+    {"modules": [3], "step": [0, 0, 1]}
+  ]
+}
