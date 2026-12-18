@@ -9,6 +9,7 @@
 from mocube_estimator.estimator import Estimator
 from mocube_estimator.geometry import DRIVES, FACES, NEGATIVE_FACE, POSITIVE_FACE
 from mocube_planner.model import add, check_move, dot, moving_ids, SIDES
+from mocube_planner.stability import check_motion
 import numpy as np
 
 EDGE_LENGTH_MM = 113.1  # state_estimator と move_server の edge_length_mm
@@ -62,20 +63,28 @@ def _add_commands(commands, occupied, module, source, step, speed_deg):
                 raise ValueError(f'サーボ {key} への指令が食い違っています')
 
 
-def build_plan(initial, moves, goal, speed_deg=100.0):
+def build_plan(initial, moves, goal, speed_deg=100.0, area=None):
     """
     手の列 [(ID, 移動量), ...] を検査して計画 (JSON にできる dict) にする.
 
     ID の代わりに ID の並びを書くと、塊をまとめて動かす手になる。その手の 'module' と 'from'/'to' は
     並びの先頭のモジュールのもので、'modules' に塊の全 ID が入る。
 
+    area (stability.Area) を渡すと、各手が接地の範囲と途中も含めた安定の条件を満たすかも確かめ、
+    計画に 'ground_area' を入れる。
+
     実行できない手が混ざっている、または目標形状に着かないなら ValueError。
     """
     positions = dict(initial)
     duration = EDGE_LENGTH / (SPEED_GAIN * speed_deg)
     steps = []
-    for module, step in moves:
+    for number, (module, step) in enumerate(moves, 1):
         check_move(positions, module, step)
+        if area is not None:
+            try:
+                check_motion(positions, module, step, area)
+            except ValueError as error:
+                raise ValueError(f'{number} 手目: {error}') from None
         commands = servo_commands(positions, module, step, speed_deg)
         group = moving_ids(module)
         lead = group[0]
@@ -95,12 +104,15 @@ def build_plan(initial, moves, goal, speed_deg=100.0):
         })
     if set(positions.values()) != set(goal):
         raise ValueError('手の列が目標形状に着きません')
-    return {
+    plan = {
         'edge_length_mm': EDGE_LENGTH_MM,
         'speed_gain_mm': SPEED_GAIN_MM,
-        'initial': dict(initial),
-        'steps': steps,
     }
+    if area is not None:
+        plan['ground_area'] = {'x': [area.x0, area.x1], 'y': [area.y0, area.y1]}
+    plan['initial'] = dict(initial)
+    plan['steps'] = steps
+    return plan
 
 
 def replay(plan):

@@ -10,7 +10,9 @@ mocube の変形計画と、その実行を受け持つ ROS 2 パッケージで
 | ファイル | 役割 |
 |---|---|
 | `model.py` | 状態 (ID -> 格子座標)、手の検査 (1 台・塊)、シナリオの読み込み |
+| `stability.py` | 重さと床の検査 (接地の範囲、手の途中も含めた重心) |
 | `backends/pathfinder.py` | 探索器。Pathfinder を外部プロセスとして呼ぶ |
+| `backends/search.py` | 探索器。重さと床の条件つきで、塊の手も探す (`plan --stable`) |
 | `commands.py` | 手 -> サーボ指令、`mocube_estimator` の積算での再生確認 |
 | `executor.py` / `plan_executor.py` | 計画を 1 手ずつ頼む (中身 / action クライアントのノード) |
 | `render_plan.py` | 計画を GIF にする |
@@ -33,6 +35,28 @@ ros2 run mocube_planner render_plan plan.json -o plan.gif
 (誤差が 1 mm を超えると異常終了)。
 
 シナリオの JSON は `static` のモジュールが ID0 で、その座標が原点です。
+
+### 倒れず、接地の範囲から出ない計画にする (`--stable`)
+
+`--stable` をつけると、次の条件を満たす手の列にします。
+
+1. 床は z = 0 で、床より下には入らない。床に接しているモジュールは、全時刻で同じ 3×3 マス (`--area-size`) に収まる。
+   範囲は初期と目標の接地を含むものから選びます (`--area X0 Y0` で指定もできます)
+2. 全体の重心 (各モジュールの中心に同じ重さ) を床に落とした点が、床に接しているモジュールの底面を
+   すべて囲む凸多角形の中 (縁を含む) にある。手の途中も 20 等分して確かめます。
+   床の上を滑るモジュールは途中も支えになり、上下に動くモジュールは途中では支えになりません
+
+探すときは Pathfinder の代わりに `backends/search.py` を使います。1 台の手と、`--max-group` 台 (既定 2) までの
+塊の手を A* で探し、見つけた手は 1 手ずつ積算で再生して、指令どおりに動かない手があれば除いて探し直します。
+`--sequence` と一緒に使うと、渡した手の列をこの条件でも検査します。計画には接地の範囲が `ground_area` として入ります。
+
+```bash
+S=src/mocube_planner/scenarios
+ros2 run mocube_planner plan $S/bench_to_tower_initial.json $S/bench_to_tower_final.json --stable -o plan.json
+```
+
+`l_wall_to_floor` の今の計画 (Pathfinder の 10 手) は、もともとこの条件を満たしています (`test_l_wall_plan_is_stable`)。
+`--stable` で探すと塊の手を使った 6 手になりますが、多くのサーボを同時に回す手が入るので、今の 10 手のままにしています。
 
 ### 手の列を自分で書く (塊ごとの手)
 
@@ -125,7 +149,9 @@ ros2 run mocube_planner plan_executor --ros-args -p plan_file:=plan.json
 - 1 手で動くのは 1 台だけです。塊ごとの移動は表せません
 - 移動先にも同じ軸の座標の支えが必要なので、全体の外形は広がりません。
   `block_to_chair` は外形が広がるので、`plan` は探索せずに「解がありません」と答えます
-- 重力は考えていません
+- `--stable` をつけないときは、重力も接地の範囲も考えません
+- `--stable` の重心は、全モジュールが同じ重さで中心に重心があるとしています。磁石やかみ合いで
+  支えられるか (モジュールどうしの力) は見ていません。また ID0 が床に対して動かないとしています
 - Pathfinder の A* は `Heuristic exhibited non-consistent behavior` で異常終了することがあります。
   これは解がないことの証明ではありません (探し尽くして解がないときは、空の出力で終わります)
 - 行き過ぎの判定と戻す量は推定位置 (`speed_gain_mm` の仮の値での積算) を見ています。
