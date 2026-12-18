@@ -2,9 +2,11 @@ import json
 from pathlib import Path
 
 from mocube_planner.backends.pathfinder import parse_scen, PathfinderBackend, to_module_moves
+from mocube_planner.backends.search import NoSolution, SearchBackend
 from mocube_planner.commands import build_plan, EDGE_LENGTH, replay, servo_commands
 from mocube_planner.model import check_move, contacts, load_scenario, unreachable_reason
 from mocube_planner.plan import load_sequence
+from mocube_planner.stability import Area, find_area
 import pytest
 
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -106,10 +108,43 @@ def test_bench_to_tower_grows_taller_with_group_moves():
     goal = set(load_scenario(TOWER).values())
     # 1 台ずつの手では高さを伸ばせない
     assert unreachable_reason(initial, goal)
-    plan = build_plan(initial, load_sequence(BENCH_MOVES), goal)
+    plan = build_plan(initial, load_sequence(BENCH_MOVES), goal, area=Area(0, -1))
     assert replay(plan) < 1e-6
-    lift = plan['steps'][3]
-    assert lift['modules'] == [2, 3] and lift['from'] == (2, 0, 0) and lift['to'] == (2, 0, 1)
+    lift = plan['steps'][1]
+    assert lift['modules'] == [2, 4] and lift['from'] == (2, 0, 0) and lift['to'] == (2, 0, 1)
+    assert plan['ground_area'] == {'x': [0, 2], 'y': [-1, 1]}
+
+
+def test_bench_to_tower_golden_is_stable():
+    golden = PACKAGE / 'results' / 'bench_to_tower_commands.json'
+    plan = json.loads(golden.read_text(encoding='utf-8'))
+    initial = load_scenario(BENCH)
+    goal = set(load_scenario(TOWER).values())
+    expected = build_plan(initial, load_sequence(BENCH_MOVES), goal, area=Area(0, -1))
+    assert plan == normalized(expected)
+
+
+def test_l_wall_plan_is_stable():
+    initial = load_scenario(INITIAL)
+    goal = set(load_scenario(FINAL).values())
+    build_plan(initial, l_wall_moves(initial), goal, area=find_area([initial.values(), goal]))
+
+
+def test_search_finds_stable_bench_to_tower():
+    initial = load_scenario(BENCH)
+    goal = set(load_scenario(TOWER).values())
+    area = find_area([initial.values(), goal])
+    moves = SearchBackend(area).find_moves(initial, goal)
+    plan = build_plan(initial, moves, goal, area=area)
+    assert len(plan['steps']) == 4
+    assert replay(plan) < 1e-6
+
+
+def test_search_reports_no_solution_with_single_moves():
+    initial = load_scenario(BENCH)
+    goal = set(load_scenario(TOWER).values())
+    with pytest.raises(NoSolution):
+        SearchBackend(find_area([initial.values(), goal]), max_group=1).find_moves(initial, goal)
 
 
 # 床に ID0 (0,0,0)・ID1 (1,0,0)・ID2 (2,0,0)、ID1 の上に ID3、ID2 の上に ID4
