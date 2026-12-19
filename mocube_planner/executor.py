@@ -2,7 +2,8 @@
 計画を 1 手ずつ実行するための、ROS に依存しない部分. ノードは plan_executor.py.
 
 モジュールは見分けがつかないので、計画の ID は開始時に実機の ID へ座標で読み替える。
-計画では ID1 が原点 (実機では state_estimator が原点に置いたモジュール)。手そのものの実行は mocube_executor の move_server が受け持つ。
+計画では ID1 が原点 (実機では state_estimator が原点に置いたモジュール。パラメータ origin_id、既定は ID3)。
+手そのものの実行は mocube_executor の move_server が受け持つ。
 """
 
 from mocube_estimator.estimator import SERVO_MAX_DEG

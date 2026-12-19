@@ -117,8 +117,9 @@ def build_plan(initial, moves, goal, speed_deg=100.0, area=None):
 
 def replay(plan):
     """計画の指令を積算し、各手の後の格子からのずれの最大値 [m] を返す."""
-    estimator = Estimator(EDGE_LENGTH, SPEED_GAIN)
-    estimator.anchor_id = STATIC_ID  # 計画では ID1 が動かない
+    # 計画では ID1 が原点で動かない (実機の原点のモジュールへは plan_executor が座標で読み替える)
+    estimator = Estimator(EDGE_LENGTH, SPEED_GAIN, origin_id=STATIC_ID)
+    estimator.anchor_id = STATIC_ID
     estimator.update_modules([(i, True) for i in plan['initial']])
     estimator.set_grid_positions(plan['initial'], 0.0)
     worst = 0.0
