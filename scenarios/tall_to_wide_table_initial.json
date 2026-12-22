@@ -1,0 +1,47 @@
+{
+  "name": "縦長の台",
+  "description": "5 台の縦長の台 (幅 2、高さ 3)。x-z 平面に 2×2 で積み、左の上にもう 1 台載せる。いちばん上 (carry) に物を載せたまま変形する。static (ID1) は左の床",
+  "modules": [
+    {
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "static": true
+    },
+    {
+      "position": [
+        1,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        0,
+        0,
+        1
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        1,
+        0,
+        1
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        0,
+        0,
+        2
+      ],
+      "static": false,
+      "carry": true
+    }
+  ]
+}

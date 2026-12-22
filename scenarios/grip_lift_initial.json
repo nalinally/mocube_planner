@@ -1,0 +1,90 @@
+{
+  "name": "物を挟んだ腕",
+  "description": "9 台。後ろ (y 1) の床に 5 台を x 0..4 に並べ、x 0 と 2 にもう 1 台ずつ重ねる。前 (y 0) の x 0 と 2 の 2 台で、床の上の物 (1, 0, 0) を両側から挟む。挟んだまま持ち上げ、x に 2 マス運んで、(3, 0) にある高さ 1 の台の上 (3, 0, 1) に置く。static (ID1) は後ろの列の (0, 1) の床",
+  "modules": [
+    {
+      "position": [
+        0,
+        1,
+        0
+      ],
+      "static": true
+    },
+    {
+      "position": [
+        1,
+        1,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        2,
+        1,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        3,
+        1,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        4,
+        1,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        0,
+        1,
+        1
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        2,
+        1,
+        1
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        2,
+        0,
+        0
+      ],
+      "static": false
+    }
+  ],
+  "payload": {
+    "position": [
+      1,
+      0,
+      0
+    ],
+    "goal": [
+      3,
+      0,
+      1
+    ]
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "name": "物を載せた 2×2 の台",
+  "description": "5 台。床に 2×2 で並べ、(0, 0) の上に 1 台載せる。その上に物 (1 マスの箱) を載せ、x・y・z のどの向きにもずれた運ぶ先 (2, 2, 3) へ運ぶ。運ぶ先ではモジュールに載っていればよい。static (ID1) は (0, 0) の床",
+  "modules": [
+    {
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "static": true
+    },
+    {
+      "position": [
+        1,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        0,
+        1,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        1,
+        1,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        0,
+        0,
+        1
+      ],
+      "static": false
+    }
+  ],
+  "payload": {
+    "position": [
+      0,
+      0,
+      2
+    ],
+    "goal": [
+      2,
+      2,
+      3
+    ]
+  }
+}

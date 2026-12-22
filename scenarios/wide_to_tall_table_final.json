@@ -1,0 +1,46 @@
+{
+  "name": "狭くて高い台",
+  "description": "5 台の狭くて高い台 (幅 2、高さ 3)。2×2 に積み、左の上にもう 1 台載せる。床に対する座標で書く",
+  "modules": [
+    {
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        1,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        0,
+        0,
+        1
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        1,
+        0,
+        1
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        0,
+        0,
+        2
+      ],
+      "static": false
+    }
+  ]
+}
