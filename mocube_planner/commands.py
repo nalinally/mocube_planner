@@ -63,7 +63,7 @@ def _add_commands(commands, occupied, module, source, step, speed_deg):
                 raise ValueError(f'サーボ {key} への指令が食い違っています')
 
 
-def build_plan(initial, moves, goal, speed_deg=100.0, area=None):
+def build_plan(initial, moves, goal, speed_deg=100.0, area=None, check=True):
     """
     手の列 [(ID, 移動量), ...] を検査して計画 (JSON にできる dict) にする.
 
@@ -73,13 +73,16 @@ def build_plan(initial, moves, goal, speed_deg=100.0, area=None):
     area (stability.Area) を渡すと、各手が接地の範囲と途中も含めた安定の条件を満たすかも確かめ、
     計画に 'ground_area' を入れる。
 
+    check を False にすると model.check_move を省く (terrain で床に対する手として確かめたあと)。
+
     実行できない手が混ざっている、または目標形状に着かないなら ValueError。
     """
     positions = dict(initial)
     duration = EDGE_LENGTH / (SPEED_GAIN * speed_deg)
     steps = []
     for number, (module, step) in enumerate(moves, 1):
-        check_move(positions, module, step)
+        if check:
+            check_move(positions, module, step)
         if area is not None:
             try:
                 check_motion(positions, module, step, area)

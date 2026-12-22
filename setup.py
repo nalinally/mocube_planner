@@ -14,6 +14,7 @@ setup(
         ('share/' + package_name, ['package.xml']),
         ('share/' + package_name + '/moves', glob('moves/*.json')),
         ('share/' + package_name + '/scenarios', glob('scenarios/*.json')),
+        ('share/' + package_name + '/environments', glob('environments/*.yaml')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,

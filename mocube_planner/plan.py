@@ -4,6 +4,14 @@
 手の列は Pathfinder で探す。--sequence で手の列を JSON で渡すと、探さずにそれを検査して使う
 (塊ごとの手も書ける。Pathfinder は 1 台ずつの手しか探さない)。
 
+--environment で床・溝・障害物 (environment.py の YAML) を渡すと、その中で床に対して動きながら
+目標の位置と形に着く手の列にする (backends/terrain_search.py、決まりは terrain.py)。
+このときの目標形状は static も含めて床に対する座標で書き、ID1 も床に対して動ける。
+計画は今までどおり ID1 が原点の相対的な手で書き、環境と床に対する位置も入れる (mocube_sim が使う)。
+初期形状のシナリオに "payload": {"position": [x, y, z], "goal": [x, y, z]} を書くと、物 (1 マスの箱。
+terrain.move_payload の決まりで、載せたり挟んだりして運ぶ) を運ぶ先へ運ぶ計画にする。目標形状に - を渡すと、
+形は問わない。
+
 --stable をつけると、接地がずっと 1 つの 3×3 マスに収まり、手の途中も含めて重心が支えの中にある
 手の列にする。探すときは Pathfinder の代わりに backends/search.py (塊の手も探す) を使う。
 """
@@ -20,6 +28,9 @@ from mocube_planner.backends.search import NoSolution, SearchBackend
 from mocube_planner.commands import build_plan, MAX_REPLAY_ERROR, replay
 from mocube_planner.model import load_scenario, unreachable_reason
 from mocube_planner.stability import Area, check_state, find_area
+from mocube_planner.environment import load_environment
+from mocube_planner.backends.terrain_search import TerrainSearchBackend
+from mocube_planner import terrain
 
 DEFAULT_PATHFINDER = 'external/modular-robotics/build/Pathfinder'
 
@@ -46,31 +57,111 @@ def load_sequence(path):
     return moves
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('initial', help='初期形状の JSON')
-    parser.add_argument('final', help='目標形状の JSON')
-    parser.add_argument('-o', '--output', required=True, help='計画の JSON の出力先')
-    parser.add_argument('--speed-deg', type=float, default=100.0, help='回転指令の大きさ [deg]')
-    parser.add_argument(
-        '--pathfinder',
-        default=os.environ.get('MOCUBE_PATHFINDER', DEFAULT_PATHFINDER),
-        help='Pathfinder の実行ファイル (既定: $MOCUBE_PATHFINDER、なければ WS 直下からの相対パス)')
-    parser.add_argument('--moves', help='動きの定義のフォルダ (既定: パッケージの moves/)')
-    parser.add_argument('--timeout', type=float, help='探索の制限時間 [s]')
-    parser.add_argument('--sequence', help='探さずに使う手の列の JSON (塊ごとの手も書ける)')
-    parser.add_argument(
-        '--stable', action='store_true',
-        help='接地を 1 つの範囲に収め、手の途中も含めて重心が支えの中にある手だけにする')
-    parser.add_argument(
-        '--area', type=int, nargs=2, metavar=('X0', 'Y0'),
-        help='--stable の接地の範囲の x, y の小さい端 (既定: 初期と目標の接地を含む範囲)')
-    parser.add_argument('--area-size', type=int, default=3, help='--stable の接地の範囲の一辺 [マス]')
-    parser.add_argument(
-        '--max-group', type=int, default=2, help='--stable で探す塊の手の最大の台数')
-    args = parser.parse_args()
+def load_world_cells(path):
+    """シナリオの JSON の座標を、書いたまま (static で原点に寄せずに) 座標の集合で返す."""
+    return {tuple(m['position']) for m in json.loads(Path(path).read_text(encoding='utf-8'))['modules']}
 
-    initial = load_scenario(args.initial)
+
+def static_position(path):
+    modules = json.loads(Path(path).read_text(encoding='utf-8'))['modules']
+    return tuple(next(m['position'] for m in modules if m.get('static', False)))
+
+
+def carry_id(path):
+    """
+    シナリオで "carry": true のモジュールの ID (load_scenario と同じ振り方). なければ None.
+
+    物を載せるモジュールで、使っている途中の変形として、ずっといちばん高く、真上に何もないようにする。
+    """
+    modules = json.loads(Path(path).read_text(encoding='utf-8'))['modules']
+    order = sorted(range(len(modules)), key=lambda k: not modules[k].get('static', False))
+    carried = [i for i, k in enumerate(order, 1) if modules[k].get('carry', False)]
+    if len(carried) > 1:
+        raise ValueError('carry のモジュールは 1 台までにしてください')
+    return carried[0] if carried else None
+
+
+def load_payload(path):
+    """シナリオの "payload" を (初めの座標, 運ぶ先) で返す. なければ (None, None)."""
+    data = json.loads(Path(path).read_text(encoding='utf-8')).get('payload')
+    if data is None:
+        return None, None
+    goal = data.get('goal')
+    return tuple(data['position']), (tuple(goal) if goal is not None else None)
+
+
+def shift(cells, offset):
+    return {tuple(c - o for c, o in zip(cell, offset)) for cell in cells}
+
+
+def plan_in_environment(args, initial):
+    """--environment のとき. 計画 (dict) を返す."""
+    origin = static_position(args.initial)
+    environment = load_environment(args.environment).shifted(tuple(-v for v in origin))
+    world_goal = None if args.final == '-' else shift(load_world_cells(args.final), origin)
+    carry = carry_id(args.initial)
+    payload, payload_goal = load_payload(args.initial)
+    if payload is not None:
+        payload = next(iter(shift([payload], origin)))
+        payload_goal = next(iter(shift([payload_goal], origin))) if payload_goal else None
+    if carry is not None and payload is None:
+        # 使っている途中の変形: 物を載せるモジュールの上に物を置いて、一緒に確かめる (mocube_sim でも表示する)
+        payload = terrain.add(initial[carry], terrain.UP)
+    try:
+        terrain.check_state(initial, environment, carry)
+        if world_goal is not None:
+            terrain.check_state(dict(enumerate(sorted(world_goal))), environment)
+    except ValueError as error:
+        sys.exit(f'初期形状か目標形状が環境に合いません: {error}')
+    if args.sequence:
+        moves = load_sequence(args.sequence)
+    else:
+        cells = list(initial.values()) + list(world_goal or ())
+        cells += [c for c in (payload, payload_goal) if c is not None]
+        planar = len({c[1] for c in cells}) == 1
+        margin = 2
+        bounds = (
+            (min(c[0] for c in cells) - margin, max(c[0] for c in cells) + margin),
+            (min(c[1] for c in cells) - (0 if planar else margin),
+             max(c[1] for c in cells) + (0 if planar else margin)),
+            (0, max(c[2] for c in cells) + margin))
+        backend = TerrainSearchBackend(
+            environment, bounds, planar=planar, weight=args.weight, log=print, carry=carry,
+            payload=payload, payload_goal=payload_goal)
+        try:
+            moves = backend.find_moves(initial, world_goal)
+        except NoSolution as error:
+            sys.exit(f'解がありません: {error}')
+    try:
+        relative, worlds, payloads = terrain.run_sequence(
+            initial, moves, environment, carry, payload)
+    except ValueError as error:
+        sys.exit(f'手の列が環境の中で実行できません: {error}')
+    if world_goal is not None and set(worlds[-1].values()) != world_goal:
+        sys.exit('手の列が目標の位置と形に着きません')
+    if payload_goal is not None and payloads[-1] != payload_goal:
+        sys.exit('手の列で物が運ぶ先に着きません')
+    final_origin = worlds[-1][1]
+    goal = shift(worlds[-1].values(), final_origin)
+    try:
+        plan = build_plan(initial, relative, goal, args.speed_deg, check=False)
+    except ValueError as error:
+        sys.exit(f'手の列が実行できません: {error}')
+    plan['environment'] = environment.to_dict()
+    if carry is not None:
+        plan['carry'] = carry
+    if payload is not None:
+        plan['payload'] = {'position': list(payload),
+                           **({'goal': list(payload_goal)} if payload_goal else {})}
+    for step, world, moved_payload in zip(plan['steps'], worlds, payloads):
+        step['world_positions'] = dict(world)
+        if moved_payload is not None:
+            step['payload'] = list(moved_payload)
+    return plan
+
+
+def plan_without_environment(args, initial):
+    """環境を渡さないとき (ID1 が床に対して動かない). 計画 (dict) を返す."""
     goal = set(load_scenario(args.final).values())
     area = None
     if args.stable:
@@ -105,6 +196,40 @@ def main():
         moves_dir = args.moves or Path(get_package_share_directory('mocube_planner')) / 'moves'
         backend = PathfinderBackend(args.pathfinder, moves_dir, timeout=args.timeout)
         plan = build_plan(initial, backend.find_moves(initial, goal), goal, args.speed_deg)
+    return plan
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('initial', help='初期形状の JSON')
+    parser.add_argument('final', help='目標形状の JSON')
+    parser.add_argument('-o', '--output', required=True, help='計画の JSON の出力先')
+    parser.add_argument('--speed-deg', type=float, default=100.0, help='回転指令の大きさ [deg]')
+    parser.add_argument(
+        '--pathfinder',
+        default=os.environ.get('MOCUBE_PATHFINDER', DEFAULT_PATHFINDER),
+        help='Pathfinder の実行ファイル (既定: $MOCUBE_PATHFINDER、なければ WS 直下からの相対パス)')
+    parser.add_argument('--moves', help='動きの定義のフォルダ (既定: パッケージの moves/)')
+    parser.add_argument('--timeout', type=float, help='探索の制限時間 [s]')
+    parser.add_argument('--sequence', help='探さずに使う手の列の JSON (塊ごとの手も書ける)')
+    parser.add_argument(
+        '--stable', action='store_true',
+        help='接地を 1 つの範囲に収め、手の途中も含めて重心が支えの中にある手だけにする')
+    parser.add_argument(
+        '--area', type=int, nargs=2, metavar=('X0', 'Y0'),
+        help='--stable の接地の範囲の x, y の小さい端 (既定: 初期と目標の接地を含む範囲)')
+    parser.add_argument('--area-size', type=int, default=3, help='--stable の接地の範囲の一辺 [マス]')
+    parser.add_argument(
+        '--max-group', type=int, default=2, help='--stable で探す塊の手の最大の台数')
+    parser.add_argument(
+        '--environment', help='床・溝・障害物の YAML。座標はシナリオと同じ (床に対して動く計画にする)')
+    parser.add_argument(
+        '--weight', type=float, default=1.0, help='--environment で探すときの A* の見積もりの重み')
+    args = parser.parse_args()
+
+    initial = load_scenario(args.initial)
+    plan = (plan_in_environment(args, initial) if args.environment
+            else plan_without_environment(args, initial))
     worst = replay(plan)
 
     Path(args.output).write_text(
