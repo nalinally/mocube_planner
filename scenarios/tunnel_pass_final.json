@@ -1,0 +1,46 @@
+{
+  "name": "トンネルの向こう",
+  "description": "5 台の L 字 (床に 3 台並べ、左端に 2 台積む。高さ 3)。トンネルを抜けた先 (x 5..7)。床に対する座標で書く",
+  "modules": [
+    {
+      "position": [
+        5,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        6,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        7,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        5,
+        0,
+        1
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        5,
+        0,
+        2
+      ],
+      "static": false
+    }
+  ]
+}

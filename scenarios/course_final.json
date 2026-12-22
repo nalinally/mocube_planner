@@ -1,0 +1,46 @@
+{
+  "name": "コースのゴール",
+  "description": "5 台のベンチ (床に 3 台並べ、左の 2 台の上に 1 台ずつ載せる)。階段の 2 段目の上 (x 15..17、高さ 2 の段の上)。床に対する座標で書く",
+  "modules": [
+    {
+      "position": [
+        15,
+        0,
+        2
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        16,
+        0,
+        2
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        17,
+        0,
+        2
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        15,
+        0,
+        3
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        16,
+        0,
+        3
+      ],
+      "static": false
+    }
+  ]
+}

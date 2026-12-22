@@ -1,0 +1,46 @@
+{
+  "name": "階段の上",
+  "description": "5 台のベンチ (床に 3 台並べ、左の 2 台の上に 1 台ずつ載せる)。階段の 2 段目の上 (x 6..8、高さ 2 の段の上)。床に対する座標で書く",
+  "modules": [
+    {
+      "position": [
+        6,
+        0,
+        2
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        7,
+        0,
+        2
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        8,
+        0,
+        2
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        6,
+        0,
+        3
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        7,
+        0,
+        3
+      ],
+      "static": false
+    }
+  ]
+}

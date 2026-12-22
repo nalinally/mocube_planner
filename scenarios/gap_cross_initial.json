@@ -1,0 +1,46 @@
+{
+  "name": "溝の手前",
+  "description": "5 台のベンチ (床に 3 台並べ、左の 2 台の上に 1 台ずつ載せる)。溝 (environments/gap.yaml、x 3) の手前にいる。static (ID1) は左端の床",
+  "modules": [
+    {
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "static": true
+    },
+    {
+      "position": [
+        1,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        2,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        0,
+        0,
+        1
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        1,
+        0,
+        1
+      ],
+      "static": false
+    }
+  ]
+}

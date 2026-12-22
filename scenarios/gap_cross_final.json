@@ -1,0 +1,46 @@
+{
+  "name": "溝の向こう",
+  "description": "5 台のベンチ (床に 3 台並べ、左の 2 台の上に 1 台ずつ載せる)。溝を渡った先 (x 4..6)。床に対する座標で書く",
+  "modules": [
+    {
+      "position": [
+        4,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        5,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        6,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        4,
+        0,
+        1
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        5,
+        0,
+        1
+      ],
+      "static": false
+    }
+  ]
+}

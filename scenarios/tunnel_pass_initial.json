@@ -1,0 +1,46 @@
+{
+  "name": "トンネルの手前",
+  "description": "5 台の L 字 (床に 3 台並べ、左端に 2 台積む。高さ 3)。高さ 2 のトンネル (environments/tunnel.yaml、x 3..4) の手前にいる。static (ID1) は左端の床",
+  "modules": [
+    {
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "static": true
+    },
+    {
+      "position": [
+        1,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        2,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        0,
+        0,
+        1
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        0,
+        0,
+        2
+      ],
+      "static": false
+    }
+  ]
+}
