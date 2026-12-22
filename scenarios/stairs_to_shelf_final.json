@@ -1,0 +1,46 @@
+{
+  "name": "棚",
+  "description": "5 台の棚。x 0 に縦に 3 台積んだ柱の、いちばん下といちばん上の右に 1 台ずつつける (コの字)。x 1 の高さ 1 が物を置く棚の空間。static (ID1) は柱の根元",
+  "modules": [
+    {
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "static": true
+    },
+    {
+      "position": [
+        1,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        0,
+        0,
+        1
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        0,
+        0,
+        2
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        1,
+        0,
+        2
+      ],
+      "static": false
+    }
+  ]
+}

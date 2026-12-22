@@ -1,0 +1,46 @@
+{
+  "name": "階段",
+  "description": "5 台の 2 段の階段。床に 3 台並べ、右の 2 台の上に 1 台ずつ載せる (x 0 が 1 段目、x 1..2 が 2 段目の踊り場)。static (ID1) は左端の床",
+  "modules": [
+    {
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "static": true
+    },
+    {
+      "position": [
+        1,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        2,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        1,
+        0,
+        1
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        2,
+        0,
+        1
+      ],
+      "static": false
+    }
+  ]
+}

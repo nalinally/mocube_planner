@@ -1,0 +1,46 @@
+{
+  "name": "階段",
+  "description": "5 台の 2 段の階段 (table_to_stairs_final.json と同じ形)。static (ID1) は左端の床",
+  "modules": [
+    {
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "static": true
+    },
+    {
+      "position": [
+        1,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        2,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        1,
+        0,
+        1
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        2,
+        0,
+        1
+      ],
+      "static": false
+    }
+  ]
+}

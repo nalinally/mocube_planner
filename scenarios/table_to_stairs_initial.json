@@ -1,0 +1,46 @@
+{
+  "name": "台",
+  "description": "5 台の台 (机)。x-z 平面に、x 0 と 2 の床に脚を 1 台ずつ置き、その上に天板を 3 台並べる (高さ 2)。下の x 1 は空いている。static (ID1) は左の脚",
+  "modules": [
+    {
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "static": true
+    },
+    {
+      "position": [
+        2,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        0,
+        0,
+        1
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        1,
+        0,
+        1
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        2,
+        0,
+        1
+      ],
+      "static": false
+    }
+  ]
+}
