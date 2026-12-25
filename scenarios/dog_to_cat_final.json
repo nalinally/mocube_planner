@@ -1,0 +1,11 @@
+{
+  "name": "猫",
+  "description": "5 台の猫 (高さ 3、左向きに座った猫)。x-z 平面に、胴を 2×2 に積み、左の列の上に頭を載せる。static (ID1) は左下。モチーフは motifs/cat.png",
+  "modules": [
+    {"position": [0, 0, 0], "static": true},
+    {"position": [1, 0, 0], "static": false},
+    {"position": [0, 0, 1], "static": false},
+    {"position": [1, 0, 1], "static": false},
+    {"position": [0, 0, 2], "static": false}
+  ]
+}

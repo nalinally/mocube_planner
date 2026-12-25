@@ -1,0 +1,11 @@
+{
+  "name": "犬",
+  "description": "5 台の犬 (高さ 2、右向きのダックスフント)。x-z 平面に、床に胴を 3 台並べ、右端の上に頭、その右に鼻先をつける。static (ID1) は左端 (お尻)。モチーフは motifs/dog.png",
+  "modules": [
+    {"position": [0, 0, 0], "static": true},
+    {"position": [1, 0, 0], "static": false},
+    {"position": [2, 0, 0], "static": false},
+    {"position": [2, 0, 1], "static": false},
+    {"position": [3, 0, 1], "static": false}
+  ]
+}

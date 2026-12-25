@@ -1,0 +1,9 @@
+{
+  "description": "猫から犬への手の列。dog_to_cat の計画を逆にたどるもの。ID は cat_to_dog_initial.json の並び",
+  "moves": [
+    {"modules": [5], "step": [1, 0, 0]},
+    {"modules": [3, 4, 5], "step": [1, 0, 0]},
+    {"modules": [3, 5], "step": [0, 0, -1]},
+    {"modules": [4, 5], "step": [1, 0, 0]}
+  ]
+}

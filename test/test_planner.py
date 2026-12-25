@@ -202,3 +202,19 @@ def test_search_finds_stable_u_to_t():
     area = find_area([initial.values(), goal])
     plan = build_plan(initial, SearchBackend(area).find_moves(initial, goal), goal, area=area)
     assert len(plan['steps']) == 6
+
+
+def test_dog_and_cat_goldens_are_stable():
+    scenarios = PACKAGE / 'scenarios'
+    for name in ('dog_to_cat', 'cat_to_dog'):
+        plan = json.loads(
+            (PACKAGE / 'results' / f'{name}_commands.json').read_text(encoding='utf-8'))
+        initial = load_scenario(scenarios / f'{name}_initial.json')
+        goal = set(load_scenario(scenarios / f'{name}_final.json').values())
+        moves = [(tuple(s['modules']) if 'modules' in s else s['module'],
+                  tuple(b - a for a, b in zip(s['from'], s['to']))) for s in plan['steps']]
+        expected = build_plan(
+            initial, moves, goal, area=find_area([initial.values(), goal]))
+        assert plan == normalized(expected)
+        assert replay(expected) < 1e-6
+        assert len(moves) == 4
