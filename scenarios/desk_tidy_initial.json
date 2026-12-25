@@ -1,0 +1,132 @@
+{
+  "name": "desk_tidy",
+  "description": "床から椅子 (座面の高さ 4) と机 (高さ 6) に登り、机の上の 4 つの物を、押したり挟んだりして整頓する。9 台",
+  "modules": [
+    {
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "static": true
+    },
+    {
+      "position": [
+        0,
+        1,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        1,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        1,
+        1,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        2,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        2,
+        1,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        0,
+        0,
+        1
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        0,
+        1,
+        1
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        1,
+        0,
+        1
+      ],
+      "static": false
+    }
+  ],
+  "objects": [
+    {
+      "name": "tomato_soup_can",
+      "position": [
+        12,
+        1,
+        6
+      ],
+      "goal": [
+        12,
+        3,
+        6
+      ]
+    },
+    {
+      "name": "potted_meat_can",
+      "position": [
+        14,
+        -1,
+        6
+      ],
+      "goal": [
+        13,
+        3,
+        6
+      ]
+    },
+    {
+      "name": "rubiks_cube",
+      "position": [
+        13,
+        1,
+        6
+      ],
+      "goal": [
+        14,
+        3,
+        6
+      ]
+    },
+    {
+      "name": "pudding_box",
+      "position": [
+        15,
+        0,
+        6
+      ],
+      "goal": [
+        16,
+        3,
+        7
+      ]
+    }
+  ]
+}
