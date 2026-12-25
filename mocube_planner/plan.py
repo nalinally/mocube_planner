@@ -11,6 +11,9 @@
 初期形状のシナリオに "payload": {"position": [x, y, z], "goal": [x, y, z]} を書くと、物 (1 マスの箱。
 terrain.move_payload の決まりで、載せたり挟んだりして運ぶ) を運ぶ先へ運ぶ計画にする。目標形状に - を渡すと、
 形は問わない。
+物がいくつもあるときや、押して運ぶときは、"payload" の代わりに
+"objects": [{"name": 名前, "position": [x, y, z], "goal": [x, y, z]}, ...] を書く
+(terrain.move_objects の決まり。goal は省ける)。このときは探索できないので、手の列を --sequence で渡す。
 
 --stable をつけると、接地がずっと 1 つの 3×3 マスに収まり、手の途中も含めて重心が支えの中にある
 手の列にする。探すときは Pathfinder の代わりに backends/search.py (塊の手も探す) を使う。
@@ -90,6 +93,11 @@ def load_payload(path):
     return tuple(data['position']), (tuple(goal) if goal is not None else None)
 
 
+def load_objects(path):
+    """シナリオの "objects" を返す (terrain.move_objects). なければ空."""
+    return json.loads(Path(path).read_text(encoding='utf-8')).get('objects', [])
+
+
 def shift(cells, offset):
     return {tuple(c - o for c, o in zip(cell, offset)) for cell in cells}
 
@@ -104,7 +112,12 @@ def plan_in_environment(args, initial):
     if payload is not None:
         payload = next(iter(shift([payload], origin)))
         payload_goal = next(iter(shift([payload_goal], origin))) if payload_goal else None
-    if carry is not None and payload is None:
+    objects = [{**o, **{key: list(next(iter(shift([o[key]], origin))))
+                        for key in ('position', 'goal') if key in o}}
+               for o in load_objects(args.initial)]
+    if objects and (payload is not None or not args.sequence):
+        sys.exit('objects は payload と一緒には使えず、--sequence が要ります')
+    if carry is not None and payload is None and not objects:
         # 使っている途中の変形: 物を載せるモジュールの上に物を置いて、一緒に確かめる (mocube_sim でも表示する)
         payload = terrain.add(initial[carry], terrain.UP)
     try:
@@ -134,13 +147,16 @@ def plan_in_environment(args, initial):
             sys.exit(f'解がありません: {error}')
     try:
         relative, worlds, payloads = terrain.run_sequence(
-            initial, moves, environment, carry, payload)
+            initial, moves, environment, carry, payload, [o['position'] for o in objects])
     except ValueError as error:
         sys.exit(f'手の列が環境の中で実行できません: {error}')
     if world_goal is not None and set(worlds[-1].values()) != world_goal:
         sys.exit('手の列が目標の位置と形に着きません')
     if payload_goal is not None and payloads[-1] != payload_goal:
         sys.exit('手の列で物が運ぶ先に着きません')
+    for k, thing in enumerate(objects):
+        if 'goal' in thing and tuple(payloads[-1][k]) != tuple(thing['goal']):
+            sys.exit(f"手の列で {thing['name']} が運ぶ先に着きません: {payloads[-1][k]}")
     final_origin = worlds[-1][1]
     goal = shift(worlds[-1].values(), final_origin)
     try:
@@ -153,9 +169,13 @@ def plan_in_environment(args, initial):
     if payload is not None:
         plan['payload'] = {'position': list(payload),
                            **({'goal': list(payload_goal)} if payload_goal else {})}
+    if objects:
+        plan['objects'] = objects
     for step, world, moved_payload in zip(plan['steps'], worlds, payloads):
         step['world_positions'] = dict(world)
-        if moved_payload is not None:
+        if objects:
+            step['objects'] = [list(c) for c in moved_payload]
+        elif moved_payload is not None:
             step['payload'] = list(moved_payload)
     return plan
 

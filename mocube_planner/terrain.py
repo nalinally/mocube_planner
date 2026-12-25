@@ -87,7 +87,7 @@ def check_carry(centers, carry, where=''):
             raise ValueError(f'{where}物を載せる ID{carry} の上にモジュール (ID{i}) があります')
 
 
-def resolve_move(positions, module, step, environment, carry=None, payload=None):
+def resolve_move(positions, module, step, environment, carry=None, payload=None, objects=None):
     """
     床に対して動く側と向きを決め、(動く ID の集合, 床に対する移動量) を返す.
 
@@ -107,6 +107,13 @@ def resolve_move(positions, module, step, environment, carry=None, payload=None)
                 continue
             except ValueError:
                 pass  # 落ちる手は、動く側を決めたあとの move_payload で使えないことになる
+        if objects:
+            try:
+                move_objects(positions, ids, world_step, objects, environment)
+            except PayloadCollision:
+                continue
+            except ValueError:
+                pass
         _check_motion(positions, ids, world_step, environment, carry)
         return ids, world_step
     raise ValueError('どちらの側も床・障害物にぶつかって動けません')
@@ -154,26 +161,30 @@ def check_state(positions, environment, carry=None):
         check_carry(positions, carry)
 
 
-def run_sequence(initial, moves, environment, carry=None, payload=None):
+def run_sequence(initial, moves, environment, carry=None, payload=None, objects=None):
     """
     床に対する手の列を確かめて、(相対的な手の列, 各手のあとの床に対する位置の列) を返す.
 
     moves は [(ID または ID のタプル, 移動量), ...] で、意味は相対的な手 (塊を残りに対して動かす)。
     payload を渡すと物も動かし、各手のあとの物の位置の列も返す (渡さなければ None の列)。
+    objects (物の座標の並び) を渡すと、payload の代わりに、各手のあとの全部の物の座標の並びの列を返す。
     """
     positions = dict(initial)
     check_state(positions, environment, carry)
     relative, worlds, payloads = [], [], []
     for number, (module, step) in enumerate(moves, 1):
         try:
-            ids, world_step = resolve_move(positions, module, step, environment, carry, payload)
+            ids, world_step = resolve_move(
+                positions, module, step, environment, carry, payload, objects)
             payload = move_payload(positions, ids, world_step, payload, environment)
+            if objects:
+                objects = move_objects(positions, ids, world_step, objects, environment)
         except ValueError as error:
             raise ValueError(f'{number} 手目 ({module}, {step}): {error}') from None
         relative.append(to_relative_move(ids, world_step, positions))
         positions = apply_move(positions, ids, world_step)
         worlds.append(dict(positions))
-        payloads.append(payload)
+        payloads.append(objects if objects else payload)
     return relative, worlds, payloads
 
 
@@ -245,3 +256,57 @@ def payload_supported(positions, payload, environment):
     """物が下のモジュールか床・障害物に載っているか (挟まれているだけではないか)."""
     below = add(payload, tuple(-v for v in UP))
     return below in set(positions.values()) or environment.is_static(below)
+
+
+# ------------------------------------------------------------
+# 複数の物 (objects): payload の決まりに、押して動かすことと、物の上に物が載ることを足したもの
+# ------------------------------------------------------------
+#
+#   1. 挟まれている・載っている・落ちるは payload と同じ。ただし、挟む 2 台がどちらも動かないときも、
+#      挟まれている物は落ちない。物の上に載った物は、下の物と一緒に動く
+#   2. 止まっている物に、水平に動くモジュールが入るときは、物を押して一緒に 1 マス動かす。
+#      押した先が、床・障害物・モジュール・ほかの物でふさがっているか、上下に動くモジュールなら、ぶつかる。
+#      挟まれて浮いている物は押せない (ぶつかる)
+#   3. 押した先に支えが無ければ落ちる (その手は使えない)
+
+
+def move_objects(positions, ids, world_step, objects, environment):
+    """手 (床に対して ids が world_step 動く) のあとの物の座標の並びを返す. 落ちる・ぶつかるなら ValueError."""
+    ids = set(ids)
+    objects = [tuple(c) for c in objects]
+    by_cell = {c: i for i, c in positions.items()}
+    down = tuple(-v for v in UP)
+    moves = {}
+    hanging = set()  # 挟まれているだけで、下に支えの無い物
+    for k in sorted(range(len(objects)), key=lambda k: objects[k][2]):
+        cell = objects[k]
+        below = add(cell, down)
+        if any(a in ids and b in ids for a, b in _holders(positions, cell)):
+            moves[k] = True
+        elif below in by_cell:
+            moves[k] = by_cell[below] in ids
+        elif environment.is_static(below):
+            moves[k] = False
+        elif below in objects:
+            moves[k] = moves[objects.index(below)]
+        elif any(a not in ids and b not in ids for a, b in _holders(positions, cell)):
+            moves[k] = False
+            hanging.add(k)
+        else:
+            raise ValueError('物が挟まれても載ってもいないので落ちます')
+    moved = {add(positions[i], world_step) for i in ids}
+    after_cells = moved | {c for i, c in positions.items() if i not in ids}
+    pushed = [k for k, cell in enumerate(objects) if not moves[k] and cell in moved]
+    if pushed and (world_step[2] != 0 or hanging & set(pushed)):
+        raise PayloadCollision('モジュールが物にぶつかります')
+    after = [add(c, world_step) if moves[k] or k in pushed else c for k, c in enumerate(objects)]
+    for k, cell in enumerate(after):
+        if cell != objects[k] and (environment.is_static(cell) or cell in after_cells):
+            raise PayloadCollision('物が床・障害物かモジュールにぶつかります')
+    if len(set(after)) != len(after):
+        raise PayloadCollision('物どうしがぶつかります')
+    for k in pushed:
+        below = add(after[k], down)
+        if below not in after_cells and not environment.is_static(below):
+            raise ValueError('押した物が落ちます')
+    return after
