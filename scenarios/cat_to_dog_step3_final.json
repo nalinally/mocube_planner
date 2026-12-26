@@ -1,0 +1,11 @@
+{
+  "name": "猫から犬の 3 手目のあと",
+  "description": "cat_to_dog の 3 手目のあと。右端の縦の 2 台 (ID3, ID5) が 1 マス下がる",
+  "modules": [
+    {"position": [0, 0, 0], "static": true},
+    {"position": [1, 0, 0], "static": false},
+    {"position": [2, 0, 0], "static": false},
+    {"position": [1, 0, 1], "static": false},
+    {"position": [2, 0, 1], "static": false}
+  ]
+}

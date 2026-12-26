@@ -123,6 +123,8 @@ ID1 (左下) をそろえて重ねると、共通のマスは 5 つのうち 2 �
 4. いちばん上の ID5 を左へ 1 マス (猫の頭)
 
 どちらも `sim_offline` では成功します (実機では未実行)。
+`cat_to_dog` の 3 手目 (右端の縦の 2 台を下へ 1 マス) だけを試す計画は `results/cat_to_dog_step3_commands.json`
+(シナリオは `scenarios/cat_to_dog_step3_*.json`) です。
 
 `desk_bridge`: 机と机の間の 2 マス (約 226 mm) の隙間に橋を架けて渡る計画 (7 台・29 手、環境は `environments/desk_gap.yaml`)。
 初期の形のまま渡ろうとすると、先が奥の机に届く前に重心が机の外に出る幅です。全部の手が水平で、上下には動きません。

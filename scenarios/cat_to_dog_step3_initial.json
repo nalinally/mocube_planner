@@ -1,0 +1,11 @@
+{
+  "name": "猫から犬の 2 手目のあと",
+  "description": "cat_to_dog の 2 手目のあと (3 手目だけ試す用)。ID の並びは cat_to_dog_initial.json と同じ (static が ID1、残りが並び順に ID2..ID5)",
+  "modules": [
+    {"position": [0, 0, 0], "static": true},
+    {"position": [1, 0, 0], "static": false},
+    {"position": [2, 0, 1], "static": false},
+    {"position": [1, 0, 1], "static": false},
+    {"position": [2, 0, 2], "static": false}
+  ]
+}

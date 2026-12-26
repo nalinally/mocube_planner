@@ -1,0 +1,6 @@
+{
+  "description": "cat_to_dog の 3 手目だけ: 右端の縦の 2 台 (ID3, ID5) を下へ 1 マス。ID は cat_to_dog_step3_initial.json の並び",
+  "moves": [
+    {"modules": [3, 5], "step": [0, 0, -1]}
+  ]
+}
