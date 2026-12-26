@@ -1,0 +1,33 @@
+{
+  "moves": [
+    {"modules": [1, 4], "step": [1, 0, 0]},
+    {"modules": [2, 7], "step": [1, 0, 0]},
+    {"modules": [4], "step": [0, -1, 0]},
+    {"modules": [3, 4, 6], "step": [1, 0, 0]},
+    {"modules": [5], "step": [1, 0, 0]},
+    {"modules": [3, 4, 5, 6], "step": [1, 0, 0]},
+    {"modules": [2, 7], "step": [0, -1, 0]},
+    {"modules": [1], "step": [-1, 0, 0]},
+    {"modules": [7], "step": [0, 1, 0]},
+    {"modules": [1, 7], "step": [1, 0, 0]},
+    {"modules": [1], "step": [1, 0, 0]},
+    {"modules": [7], "step": [1, 0, 0]},
+    {"modules": [2], "step": [0, 1, 0]},
+    {"modules": [1], "step": [1, 0, 0]},
+    {"modules": [1], "step": [1, 0, 0]},
+    {"modules": [2, 7], "step": [1, 0, 0]},
+    {"modules": [7], "step": [1, 0, 0]},
+    {"modules": [1, 7], "step": [1, 0, 0]},
+    {"modules": [2], "step": [1, 0, 0]},
+    {"modules": [2], "step": [1, 0, 0]},
+    {"modules": [1], "step": [0, -1, 0]},
+    {"modules": [7], "step": [1, 0, 0]},
+    {"modules": [2], "step": [1, 0, 0]},
+    {"modules": [1, 7], "step": [0, 1, 0]},
+    {"modules": [3, 4, 5, 6], "step": [1, 0, 0]},
+    {"modules": [3, 4, 5, 6], "step": [1, 0, 0]},
+    {"modules": [4], "step": [0, 1, 0]},
+    {"modules": [3], "step": [1, 0, 0]},
+    {"modules": [5, 6], "step": [1, 0, 0]}
+  ]
+}

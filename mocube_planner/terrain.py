@@ -25,6 +25,8 @@ carry (物を載せるモジュールの ID) を渡すと、使っている途�
 座標はマス単位。ROS に依存しないので単体テストできる。
 """
 
+import math
+
 from mocube_planner.model import add, check_move, moving_ids, STATIC_ID
 from mocube_planner.stability import convex_hull, inside, SAMPLES
 
@@ -73,6 +75,34 @@ def check_stable(centers, environment, where=''):
         raise ValueError(f'{where}支えの面積がありません')
     if not inside(hull, point):
         raise ValueError(f'{where}重心 ({point[0]:.2f}, {point[1]:.2f}) が支えの外にあります')
+
+
+def support_margin(centers, environment):
+    """
+    重心を床に落とした点から、支えの凸多角形の縁までのいちばん短い距離 (マス単位) を返す.
+
+    0 なら縁の上 (わずかなずれで倒れる)。支えの外なら負、支えが無ければ -inf。
+    """
+    corners = [
+        (x, y) for center in centers
+        for x0, y0, x1, y1 in environment.support_rects(center)
+        for x in (x0, x1) for y in (y0, y1)]
+    hull = convex_hull(corners)
+    if len(hull) < 3:
+        return -math.inf
+    px, py = (sum(c[k] for c in centers) / len(centers) for k in (0, 1))
+    return min(
+        ((bx - ax) * (py - ay) - (by - ay) * (px - ax)) / math.dist((ax, ay), (bx, by))
+        for (ax, ay), (bx, by) in zip(hull, hull[1:] + hull[:1]))
+
+
+def motion_margin(before, after, environment):
+    """1 手の前後と途中での support_margin の最小. before, after は {ID: 床に対する座標}."""
+    return min(
+        support_margin(
+            [tuple(a + k / SAMPLES * (b - a) for a, b in zip(before[i], after[i]))
+             for i in before], environment)
+        for k in range(SAMPLES + 1))
 
 
 def check_carry(centers, carry, where=''):

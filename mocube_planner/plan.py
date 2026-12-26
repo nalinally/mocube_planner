@@ -157,6 +157,11 @@ def plan_in_environment(args, initial):
     for k, thing in enumerate(objects):
         if 'goal' in thing and tuple(payloads[-1][k]) != tuple(thing['goal']):
             sys.exit(f"手の列で {thing['name']} が運ぶ先に着きません: {payloads[-1][k]}")
+    margins = [terrain.motion_margin(before, after, environment)
+               for before, after in zip([initial] + worlds, worlds)]
+    if margins:
+        print(f'重心の余裕 (支えの縁までの距離) は最小 {min(margins):.2f} マス '
+              f'({margins.index(min(margins)) + 1} 手目)')
     final_origin = worlds[-1][1]
     goal = shift(worlds[-1].values(), final_origin)
     try:

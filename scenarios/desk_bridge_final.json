@@ -1,0 +1,62 @@
+{
+  "name": "奥の机",
+  "description": "隙間を渡った先の奥の机にいる 7 台。床に対する座標で書く",
+  "modules": [
+    {
+      "position": [
+        6,
+        1,
+        0
+      ],
+      "static": true
+    },
+    {
+      "position": [
+        5,
+        1,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        7,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        7,
+        1,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        5,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        6,
+        0,
+        0
+      ],
+      "static": false
+    },
+    {
+      "position": [
+        6,
+        2,
+        0
+      ],
+      "static": false
+    }
+  ]
+}
