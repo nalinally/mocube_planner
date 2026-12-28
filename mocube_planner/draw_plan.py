@@ -55,6 +55,7 @@ FONT_SIZE = 13
 MIN_SCALE = 0.6  # 画面をこれより小さくはできない
 TITLE = 'Draw Planner'
 PROMPT = '左の枠内に絵を描いてください'
+UNREACHABLE = '現在の形状からは変形できません'
 CELL_COLOR = (60, 130, 220)
 BAD_COLOR = (215, 60, 50)
 LIVE_TIMEOUT_S = 10.0
@@ -169,7 +170,7 @@ class Session:
         best = fits[0]
         problem = ''
         if best.shape not in moves:
-            problem = '倒れる' if tips_over(best.shape) else '現在の形状からは行けない'
+            problem = '倒れる' if tips_over(best.shape) else UNREACHABLE
         return Recognition(best, problem, [f for f in fits if f.shape in moves])
 
     def describe(self, fit):
@@ -202,7 +203,8 @@ class Session:
 
 
 def replacement_message(problem):
-    return f'この形は{problem}ので、代わりにこの形にします'
+    reason = f'{problem}。' if problem == UNREACHABLE else f'この形は{problem}ので、'
+    return f'{reason}代わりにこの形にします'
 
 
 def shape_icon(shape, color, size):
@@ -420,7 +422,9 @@ class DrawWindow:
             fit = found.usable[self.index]
             shown = overlay(self.image, fit)
             color = BAD_COLOR if found.problem else CELL_COLOR
-            rows[0] = (f'絵に似た形 ({found.problem})' if found.problem else '絵に似た形',
+            # 全文は下の知らせに出る。見出しに入れると、画面の幅からはみ出す
+            note = '変形不可' if found.problem == UNREACHABLE else found.problem
+            rows[0] = (f'絵に似た形 ({note})' if note else '絵に似た形',
                        'red3' if found.problem else 'black',
                        shape_icon(found.best.shape, color, panel))
             rows[1] = ('代わりの形' if found.problem else '使う形', 'black',
@@ -456,7 +460,7 @@ class DrawWindow:
     def request_stop(self):
         if self.busy and not self.stop.is_set():
             self.stop.set()
-            self.message.set('止めています')
+            self.message.set('全サーボをFreeしています')
             self.refresh()
 
     def _work(self, function):

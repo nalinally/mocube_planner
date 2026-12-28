@@ -90,7 +90,7 @@ def test_number_of_reachable_shapes(planner):
 
 @pytest.mark.parametrize('target, problem', [
     (shape('####', '#...'), '倒れる'),
-    (shape('#####'), '現在の形状からは行けない'),
+    (shape('#####'), '現在の形状からは変形できません'),
     (shape('...#', '####'), ''),
 ])
 def test_unusable_shape_is_reported_and_replaced(planner, tmp_path, target, problem):
