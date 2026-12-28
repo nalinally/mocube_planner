@@ -90,7 +90,7 @@ def test_number_of_reachable_shapes(planner):
 
 @pytest.mark.parametrize('target, problem', [
     (shape('####', '#...'), '倒れる'),
-    (shape('#####'), '今の形からは行けない'),
+    (shape('#####'), '現在の形状からは行けない'),
     (shape('...#', '####'), ''),
 ])
 def test_unusable_shape_is_reported_and_replaced(planner, tmp_path, target, problem):
@@ -141,7 +141,7 @@ def test_saved_plan_can_be_the_next_initial(tmp_path):
 def test_current_shape_is_rejected(tmp_path):
     session = Session(CAT, tmp_path)
     image = filled(shape_of(CAT.values()))
-    with pytest.raises(ValueError, match='今の形'):
+    with pytest.raises(ValueError, match='現在の形状'):
         session.save(image, session.recognize(image).usable[0])
     assert not list(tmp_path.iterdir())
 

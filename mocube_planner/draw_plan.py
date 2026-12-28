@@ -13,7 +13,7 @@
 
 画面の「実行」は、今の ROS_DOMAIN_ID で動いているもの (real.launch.py の実機か、demo.launch.py の
 シミュレータ) で計画を実行する。画面は閉じるまで開いたままで、実行が終わるたびに今の形を
-/module_states から読み直すので、続けて描ける。実行中に「止める」か端末の Enter を押すと、
+/module_states から読み直すので、続けて描ける。実行中に「全サーボFree」か端末の Enter を押すと、
 全サーボを脱力する (plan_executor)。
 
 画像を渡したときは --run で実行先を選ぶ。sim はシミュレータを起動し (--no-launch をつけると、
@@ -169,12 +169,12 @@ class Session:
         best = fits[0]
         problem = ''
         if best.shape not in moves:
-            problem = '倒れる' if tips_over(best.shape) else '今の形からは行けない'
+            problem = '倒れる' if tips_over(best.shape) else '現在の形状からは行けない'
         return Recognition(best, problem, [f for f in fits if f.shape in moves])
 
     def describe(self, fit):
         moves = self.planner.shapes[fit.shape]
-        return '今の形と同じです' if moves == 0 else f'{moves} 手で変形します'
+        return '現在の形状と同じです' if moves == 0 else f'{moves} 手で変形します'
 
     def save(self, image, fit, rejected=None):
         """
@@ -183,7 +183,7 @@ class Session:
         rejected (使えなかった、絵にいちばん似た形) を渡すと、それを重ねた絵も書く。
         """
         if fit.shape == self.current:
-            raise ValueError('今の形と同じなので、動かす手がありません')
+            raise ValueError('現在の形状と同じなので、動かす手がありません')
         plan = self.planner.plan(fit.shape, self.speed_deg)
         name = datetime.now().strftime('%Y%m%d_%H%M%S')
         folder = self.output / name
@@ -277,10 +277,10 @@ class DrawWindow:
         bar.grid(row=2, column=0, columnspan=2, pady=8)
         self.buttons = {}
         for name, command in (('消す', self.clear), ('次の候補', self.following),
-                              ('今の形を読み直す', self.reload),
-                              ('計画だけ作る', lambda: self.start(False)),
+                              ('現在の形状を再取得', self.reload),
+                              ('計画', lambda: self.start(False)),
                               ('実行', lambda: self.start(True)),
-                              ('止める (脱力)', self.request_stop)):
+                              ('全サーボFree', self.request_stop)):
             self.buttons[name] = tk.Button(bar, text=name, font=font, command=command)
             self.buttons[name].pack(side='left', padx=3)
         self.canvas.bind('<Button-1>', self.press)
@@ -382,7 +382,7 @@ class DrawWindow:
         """今の絵に似た形を選び直して示す."""
         self.found, self.index = None, 0
         if self.session is None:
-            self.message.set('今の形が分かりません。「今の形を読み直す」を押してください')
+            self.message.set('現在の形状を取得できません。「現在の形状を再取得」を押してください')
         else:
             try:
                 self.found = self.session.recognize(self.image)
@@ -407,9 +407,9 @@ class DrawWindow:
 
         found = self.found
         idle = not self.busy
-        usable = {'消す': idle, '今の形を読み直す': idle, '次の候補': idle and found is not None,
-                  '計画だけ作る': idle and found is not None, '実行': idle and found is not None,
-                  '止める (脱力)': self.busy and not self.stop.is_set()}
+        usable = {'消す': idle, '現在の形状を再取得': idle, '次の候補': idle and found is not None,
+                  '計画': idle and found is not None, '実行': idle and found is not None,
+                  '全サーボFree': self.busy and not self.stop.is_set()}
         for name, button in self.buttons.items():
             button.config(state='normal' if usable[name] else 'disabled')
         shown = self.image
@@ -448,7 +448,7 @@ class DrawWindow:
     def start(self, execute):
         fit = self.found.usable[self.index]
         if fit.shape == self.session.current:
-            self.message.set('今の形と同じなので、動かす手がありません')
+            self.message.set('現在の形状と同じなので、動かす手がありません')
             return
         session, found, image = self.session, self.found, self.image.copy()
         self._work(lambda: self._plan_and_run(session, image, found, fit, execute))
@@ -487,8 +487,8 @@ class DrawWindow:
         try:
             session = self.make_session(positions_from_live())
         except ValueError as error:
-            lines = [message, f'今の形が分かりません: {error}',
-                     '並べ直してから「今の形を読み直す」を押してください']
+            lines = [message, f'現在の形状を取得できません: {error}',
+                     '並べ直してから「現在の形状を再取得」を押してください']
             return '\n'.join(line for line in lines if line), moved, None
         return message or PROMPT, moved, session
 
@@ -508,7 +508,7 @@ class DrawWindow:
         if code == 0:
             return self._read_current('変形が完了しました', True)
         if self.stop.is_set():
-            return self._read_current('止めて脱力しました', False)
+            return self._read_current('全サーボをFreeしました', False)
         return self._read_current('途中で失敗しました (理由は端末に出ています)', False)
 
     def _poll(self):
