@@ -16,6 +16,8 @@ mocube の変形計画と、その実行を受け持つ ROS 2 パッケージで
 | `commands.py` | 手 -> サーボ指令、`mocube_estimator` の積算での再生確認 |
 | `executor.py` / `plan_executor.py` | 計画を 1 手ずつ頼む (中身 / action クライアントのノード) |
 | `render_plan.py` | 計画を GIF にする |
+| `draw_plan.py` | 絵を描くと、似た形への計画を作って実行する (画面とコマンド) |
+| `shape_fit.py` / `planar.py` | 絵を形に当てはめる / x-z 平面の手で行ける形をすべて調べて計画にする |
 
 探索器は `find_moves(initial, goal)` を持つクラスで、`{ID: 座標}` と目標の座標の集合から
 手の列 `[(ID, 移動量), ...]` を返します。別の探索器は `backends/` に足します。
@@ -151,6 +153,31 @@ P=src/mocube_planner
 ros2 run mocube_planner plan $P/scenarios/desk_bridge_initial.json $P/scenarios/desk_bridge_final.json \
     --environment $P/environments/desk_gap.yaml --sequence $P/sequences/desk_bridge_moves.json -o plan.json
 ```
+
+## 絵から計画を作って実行する (`draw_plan`)
+
+絵を描くと、今の形から行ける 5 台の形のうち、いちばん似ているものを選び、計画を作って実行します。
+
+```bash
+ros2 run mocube_planner draw_plan                                 # 描く画面を開く
+ros2 run mocube_planner draw_plan 絵.png --run sim                # 画像から作り、シミュレータで実行
+ros2 run mocube_planner draw_plan --initial live                  # 今の実機の形 (/module_states) から始める
+ros2 run mocube_planner draw_plan --initial 前の/plan.json        # 前の計画を終えた形から始める
+```
+
+- 絵の右が x の正、上が z の正です。線だけでも、塗りつぶしでも、輪郭だけでもかまいません。大きさと位置も問いません
+- 描くたびに、選んだ形が青いマスで重なります。違うときは「次の候補」で選び直せます
+- 今の形 (`--initial`) の既定は猫 (`cat_to_dog_initial.json`) です。**実機が別の形なら、必ず指定してください**
+- 計画は、必ず先に `sim_offline` で通しで確かめ、失敗したら実行しません
+- 「シミュレーション」は `demo.launch.py` を `ROS_DOMAIN_ID=77` で起動します
+- 「実機で実行」には `real.launch.py` が動いている必要があります。確認に答えると **すぐにサーボが回ります**。
+  実行中に端末で Enter を押すと脱力します
+- 絵 (`drawing.png`)・重ねた絵 (`shape.png`)・計画 (`plan.json`) を `~/.ros/mocube/drawings/<日時>/` に残します
+
+手は x-z 平面の中だけで、条件は `--stable` と同じです。5 台の平面の形は 63 通り、そのうち倒れずに立つのは
+49 通りで、猫と犬からはどちらも 43 通りに行けます (最大で猫から 8 手、犬から 10 手)。行けないのは、横に 4 台以上並ぶ形と縦 1 列です。
+`--area-size 5` で接地の幅を広げると、横に 4 台並ぶ形にも行けます (47 通り)。
+猫と犬から行ける形すべて (計 84 通り) が、`sim_offline` の `ir_range` 0.1 と 0.02 の両方で成功します (実機では未実行)。
 
 ## 動きの定義 (`moves/Mocube.json`)
 

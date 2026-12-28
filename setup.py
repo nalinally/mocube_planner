@@ -30,6 +30,7 @@ setup(
     entry_points={
         'console_scripts': [
             'plan = mocube_planner.plan:main',
+            'draw_plan = mocube_planner.draw_plan:main',
             'render_plan = mocube_planner.render_plan:main',
             'plan_executor = mocube_planner.plan_executor:main',
         ],
