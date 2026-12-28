@@ -478,12 +478,12 @@ class DrawWindow:
 
         self.busy = True
         self.stop.clear()
-        self.message.set('今の形を読んでいます')
+        self.message.set('現在の形状を取得しています')
         self.refresh()
         threading.Thread(target=body, daemon=True).start()
 
     def _read_current(self, message, moved):
-        self.results.put(('text', '今の形を読んでいます'))
+        self.results.put(('text', '現在の形状を取得しています'))
         try:
             session = self.make_session(positions_from_live())
         except ValueError as error:
@@ -493,7 +493,7 @@ class DrawWindow:
         return message or PROMPT, moved, session
 
     def _plan_and_run(self, session, image, found, fit, execute):
-        self.results.put(('text', '計画を作って確かめています'))
+        self.results.put(('text', '変形計画を作っています'))
         path, _ = make_plan(session, image, found, fit)
         if not check_offline(path, self.origin_id):
             return 'シミュレータで失敗したので、実行しません', False, False
@@ -506,7 +506,7 @@ class DrawWindow:
         if self.closing:
             return '', False, None
         if code == 0:
-            return self._read_current('変形しました。続けて描けます', True)
+            return self._read_current('変形が完了しました', True)
         if self.stop.is_set():
             return self._read_current('止めて脱力しました', False)
         return self._read_current('途中で失敗しました (理由は端末に出ています)', False)
