@@ -1,5 +1,9 @@
 import json
+import subprocess
+import sys
+import threading
 
+from mocube_planner import draw_plan
 from mocube_planner.backends.search import NoSolution
 from mocube_planner.commands import EDGE_LENGTH
 from mocube_planner.draw_plan import cells_from_positions, load_initial, Session
@@ -149,3 +153,17 @@ def test_live_positions():
     assert set(cells.values()) == {(0, 0, 0), (1, 0, 0), (0, 0, 1)}
     with pytest.raises(ValueError, match='格子点'):
         cells_from_positions({1: (0, 0, 0), 2: (e * 1.3, 0, 0)})
+
+
+@pytest.mark.parametrize('stopped, expected', [(False, 0), (True, 1)])
+def test_stop_is_sent_as_enter(monkeypatch, stopped, expected):
+    # Enter が届いたら 1、届かなければ 0 で終わる、plan_executor の代わり
+    code = ('import select, sys; '
+            'sys.exit(1 if select.select([sys.stdin], [], [], 1)[0] else 0)')
+    popen = subprocess.Popen
+    monkeypatch.setattr(draw_plan.subprocess, 'Popen',
+                        lambda _command, **options: popen([sys.executable, '-c', code], **options))
+    stop = threading.Event()
+    if stopped:
+        stop.set()
+    assert draw_plan.execute_stoppable('plan.json', stop) == expected

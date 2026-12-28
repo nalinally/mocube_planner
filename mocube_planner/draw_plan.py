@@ -10,9 +10,14 @@
 
 今の形 (--initial) は、シナリオの JSON、計画の JSON (その計画を終えた形)、live (/module_states の今の形) の
 どれか。計画と絵は --output のフォルダに残す。作った計画は、必ず先に sim_offline で確かめる。
-シミュレータがもう動いているときは、--no-launch をつけると、起動せずにそこで実行する。
-実機での実行 (--run real) には、real.launch.py が動いている必要がある。
-実行中に Enter を押すと、全サーボを脱力して終わる (plan_executor)。
+
+画面の「実行」は、今の ROS_DOMAIN_ID で動いているもの (real.launch.py の実機か、demo.launch.py の
+シミュレータ) で計画を実行する。画面は閉じるまで開いたままで、実行が終わるたびに今の形を
+/module_states から読み直すので、続けて描ける。実行中に「止める」か端末の Enter を押すと、
+全サーボを脱力する (plan_executor)。
+
+画像を渡したときは --run で実行先を選ぶ。sim はシミュレータを起動し (--no-launch をつけると、
+もう動いているものを使う)、real は real.launch.py が動いている必要がある。
 """
 
 import argparse
@@ -21,9 +26,13 @@ from datetime import datetime
 import json
 import os
 from pathlib import Path
+import queue
+import signal
 import subprocess
 import sys
+import threading
 import time
+import traceback
 
 from ament_index_python.packages import get_package_share_directory
 from mocube_planner.backends.search import NoSolution
@@ -41,6 +50,7 @@ SIM_IR_RANGE = 0.02
 CANVAS = 480
 PEN = 14
 PANEL = 210
+POLL_MS = 50
 CELL_COLOR = (60, 130, 220)
 BAD_COLOR = (215, 60, 50)
 LIVE_TIMEOUT_S = 10.0
@@ -52,8 +62,13 @@ Recognition = namedtuple('Recognition', 'best problem usable')
 
 
 def positions_from_live(timeout=LIVE_TIMEOUT_S, count=5):
-    """/module_states の今の形を {計画の ID: 座標} で返す. 原点のモジュールを ID1 にする."""
+    """
+    /module_states の今の形を {計画の ID: 座標} で返す. 原点のモジュールを ID1 にする.
+
+    台数が揃い、全部が格子点に載るまで待つ。timeout 秒たっても揃わなければ ValueError。
+    """
     import rclpy
+    from rclpy.signals import SignalHandlerOptions
     from mocube_msgs.msg import Modules, ModuleStates
 
     online, found = set(), {}
@@ -67,18 +82,24 @@ def positions_from_live(timeout=LIVE_TIMEOUT_S, count=5):
         found.update({s.id: (s.position.x, s.position.y, s.position.z)
                       for s in msg.modules if s.localized})
 
-    rclpy.init()
+    # 画面では別のスレッドから呼ぶので、シグナルは rclpy に触らせない
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     node = rclpy.create_node('draw_plan')
     try:
         node.create_subscription(Modules, 'modules', on_modules, 10)
         node.create_subscription(ModuleStates, 'module_states', on_states, 10)
         deadline = time.monotonic() + timeout
-        while len(online & set(found)) < count:
+        while True:
+            ready = online & set(found)
+            problem = f'{count} 台の位置が揃いません (揃った ID {sorted(ready)})'
+            if len(ready) >= count:
+                try:
+                    return cells_from_positions({i: found[i] for i in ready})
+                except ValueError as error:
+                    problem = str(error)
             if time.monotonic() > deadline:
-                raise ValueError(
-                    f'{count} 台の位置が揃いません (揃った ID {sorted(online & set(found))})')
+                raise ValueError(problem)
             rclpy.spin_once(node, timeout_sec=0.1)
-        return cells_from_positions({i: found[i] for i in online & set(found)})
     finally:
         node.destroy_node()
         rclpy.try_shutdown()
@@ -90,7 +111,8 @@ def cells_from_positions(positions, tolerance=0.01):
     for i, position in sorted(positions.items()):
         cell = tuple(round(v / EDGE_LENGTH) for v in position)
         if max(abs(v - c * EDGE_LENGTH) for v, c in zip(position, cell)) > tolerance:
-            raise ValueError(f'ID{i} が格子点にいません: {position}')
+            raise ValueError(
+                f'ID{i} が格子点にいません: {tuple(round(v, 3) for v in position)}')
         cells.append(cell)
     if (0, 0, 0) not in cells or len(set(cells)) != len(cells):
         raise ValueError(f'原点のモジュールが無いか、座標が重なっています: {cells}')
@@ -194,130 +216,287 @@ def shape_icon(shape, color, size):
     return image
 
 
-def show_window(session, real=True):
+class DrawWindow:
     """
-    描く画面を開く. (絵, 認識の結果, 選んだ形, 'plan' / 'sim' / 'real') を返す. 閉じられたら None.
+    描く画面. 閉じるまで開いたままで、描いて実行するのを何度でも続けられる.
 
-    real が False なら「実機で実行」を出さない。
+    make_session は、今の形 ({ID: 座標}) から Session を作る関数。initial が None なら、
+    始めの形も /module_states から読む。時間のかかること (今の形を読む、計画を確かめる、実行する) は
+    別のスレッドで行い、画面は _poll で結果を受け取る。
     """
-    import tkinter as tk
-    from tkinter import messagebox
-    from PIL import ImageTk
 
-    root = tk.Tk()
-    root.title('絵から変形')
-    root.resizable(False, False)
-    font = ('IPAexGothic', 13)
-    canvas = tk.Canvas(root, width=CANVAS, height=CANVAS, bg='white', cursor='pencil',
-                       highlightthickness=1, highlightbackground='gray')
-    canvas.grid(row=0, column=0, columnspan=5, padx=8, pady=8)
-    panel = tk.Frame(root)
-    panel.grid(row=0, column=5, padx=(0, 8), pady=8, sticky='n')
-    titles = [tk.Label(panel, font=font) for _ in range(2)]
-    icons = [tk.Label(panel) for _ in range(2)]
-    for title, icon in zip(titles, icons):
-        title.pack()
-        icon.pack(pady=(0, 12))
-    message = tk.StringVar(value='1 筆でも塗りつぶしでも描けます。右が +x、上が上です')
-    tk.Label(root, textvariable=message, font=font).grid(row=1, column=0, columnspan=6)
-    state = {'last': None, 'found': None, 'index': 0, 'photos': [], 'result': None}
-    image = Image.new('RGB', (CANVAS, CANVAS), 'white')
-    draw = ImageDraw.Draw(image)
-    buttons = []
+    def __init__(self, make_session, origin_id, initial=None):
+        import tkinter as tk
+        from mocube_planner.plan_executor import EnterWatcher
 
-    def refresh():
-        found = state['found']
-        ready = found is not None
-        for button in buttons:
-            button.config(state='normal' if ready else 'disabled')
-        canvas.delete('all')
-        shown = image
+        self.make_session = make_session
+        self.origin_id = origin_id
+        self.session = None
+        self.found = None
+        self.index = 0
+        self.last = None      # 描いている線の端
+        self.done = False     # 変形し終えた絵を見せている (次に描き始めるときに消す)
+        self.busy = False
+        self.closing = False  # Ctrl+C が押された
+        self.stop = threading.Event()
+        self.results = queue.Queue()  # 別のスレッドから画面への ('text' / 'end', 中身)
+        self.enter = EnterWatcher()
+        self.photos = []
+        self.image = Image.new('RGB', (CANVAS, CANVAS), 'white')
+        self.draw = ImageDraw.Draw(self.image)
+
+        self.root = root = tk.Tk()
+        root.title('絵から変形')
+        root.resizable(False, False)
+        root.protocol('WM_DELETE_WINDOW', self.close)
+        font = ('IPAexGothic', 13)
+        self.canvas = tk.Canvas(root, width=CANVAS, height=CANVAS, bg='white', cursor='pencil',
+                                highlightthickness=1, highlightbackground='gray')
+        self.canvas.grid(row=0, column=0, padx=8, pady=8)
+        panel = tk.Frame(root)
+        panel.grid(row=0, column=1, padx=(0, 8), pady=8, sticky='n')
+        self.titles = [tk.Label(panel, font=font) for _ in range(2)]
+        self.icons = [tk.Label(panel) for _ in range(2)]
+        for title, icon in zip(self.titles, self.icons):
+            title.pack()
+            icon.pack(pady=(0, 12))
+        self.message = tk.StringVar()
+        # 行数が変わっても画面の大きさが動かないように、高さを決めておく
+        tk.Label(root, textvariable=self.message, font=font, height=4,
+                 wraplength=CANVAS + PANEL).grid(row=1, column=0, columnspan=2)
+        bar = tk.Frame(root)
+        bar.grid(row=2, column=0, columnspan=2, pady=8)
+        self.buttons = {}
+        for name, command in (('消す', self.clear), ('次の候補', self.following),
+                              ('今の形を読み直す', self.reload),
+                              ('計画だけ作る', lambda: self.start(False)),
+                              ('実行', lambda: self.start(True)),
+                              ('止める (脱力)', self.request_stop)):
+            self.buttons[name] = tk.Button(bar, text=name, font=font, command=command)
+            self.buttons[name].pack(side='left', padx=3)
+        self.canvas.bind('<Button-1>', self.press)
+        self.canvas.bind('<B1-Motion>', self.move)
+        self.canvas.bind('<ButtonRelease-1>', self.release)
+
+        if initial is None:
+            self.reload()
+        else:
+            self.set_session(make_session(initial))
+            self.message.set('1 筆でも塗りつぶしでも描けます。右が +x、上が上です')
+            self.refresh()
+        root.after(POLL_MS, self._poll)
+
+    def run(self):
+        """閉じられるまで画面を出す."""
+        def interrupt(_signal, _frame):
+            self.closing = True
+
+        previous = signal.signal(signal.SIGINT, interrupt)
+        try:
+            self.root.mainloop()
+        finally:
+            signal.signal(signal.SIGINT, previous)
+
+    def close(self):
+        if self.busy:
+            self.message.set('動いている途中です。終わるか、止めてから閉じてください')
+            return
+        self.root.destroy()
+
+    # ---- 絵 ----
+
+    def press(self, event):
+        if self.busy:
+            return
+        if self.done:
+            self.clear()
+        self.last = (event.x, event.y)
+        self.move(event)
+
+    def move(self, event):
+        if self.last is None:
+            return
+        x0, y0 = self.last
+        x1, y1 = event.x, event.y
+        r = PEN // 2
+        self.canvas.create_line(x0, y0, x1, y1, width=PEN, capstyle='round')
+        self.draw.line((x0, y0, x1, y1), fill='black', width=PEN)
+        for x, y in ((x0, y0), (x1, y1)):
+            self.draw.ellipse((x - r, y - r, x + r, y + r), fill='black')
+        self.last = (x1, y1)
+
+    def release(self, _event):
+        if self.last is None:
+            return
+        self.last = None
+        self.recognize()
+
+    def clear(self):
+        self.draw.rectangle((0, 0, CANVAS, CANVAS), fill='white')
+        self.found, self.index, self.done = None, 0, False
+        self.message.set('描いてください')
+        self.refresh()
+
+    def recognize(self):
+        """今の絵に似た形を選び直して示す."""
+        self.found, self.index = None, 0
+        if self.session is None:
+            self.message.set('今の形が分かりません。「今の形を読み直す」を押してください')
+        else:
+            try:
+                self.found = self.session.recognize(self.image)
+                self.describe()
+            except ValueError as error:
+                self.message.set(str(error))
+        self.refresh()
+
+    def following(self):
+        self.index = (self.index + 1) % len(self.found.usable)
+        self.describe()
+        self.refresh()
+
+    def describe(self):
+        problem = self.found.problem
+        head = (replacement_message(problem) if problem and self.index == 0
+                else f'候補 {self.index + 1}')
+        self.message.set(f'{head}\n{self.session.describe(self.found.usable[self.index])}')
+
+    def refresh(self):
+        from PIL import ImageTk
+
+        found = self.found
+        idle = not self.busy
+        usable = {'消す': idle, '今の形を読み直す': idle, '次の候補': idle and found is not None,
+                  '計画だけ作る': idle and found is not None, '実行': idle and found is not None,
+                  '止める (脱力)': self.busy and not self.stop.is_set()}
+        for name, button in self.buttons.items():
+            button.config(state='normal' if usable[name] else 'disabled')
+        shown = self.image
         blank = Image.new('RGB', (PANEL, PANEL), 'white')
         rows = [('絵に似た形', 'black', blank), ('使う形', 'black', blank)]
-        if ready:
-            fit = found.usable[state['index']]
-            shown = overlay(image, fit)
+        if found is not None:
+            fit = found.usable[self.index]
+            shown = overlay(self.image, fit)
             color = BAD_COLOR if found.problem else CELL_COLOR
             rows[0] = (f'絵に似た形 ({found.problem})' if found.problem else '絵に似た形',
                        'red3' if found.problem else 'black',
                        shape_icon(found.best.shape, color, PANEL))
             rows[1] = ('代わりの形' if found.problem else '使う形', 'black',
                        shape_icon(fit.shape, CELL_COLOR, PANEL))
-            head = (replacement_message(found.problem) if found.problem and state['index'] == 0
-                    else f"候補 {state['index'] + 1}")
-            message.set(f'{head}\n{session.describe(fit)}')
-        state['photos'] = [ImageTk.PhotoImage(shown)]
-        canvas.create_image(0, 0, image=state['photos'][0], anchor='nw')
-        for title, icon, (label, color, picture) in zip(titles, icons, rows):
-            state['photos'].append(ImageTk.PhotoImage(picture))
+        self.photos = [ImageTk.PhotoImage(shown)]
+        self.canvas.delete('all')
+        self.canvas.create_image(0, 0, image=self.photos[0], anchor='nw')
+        for title, icon, (label, color, picture) in zip(self.titles, self.icons, rows):
+            self.photos.append(ImageTk.PhotoImage(picture))
             title.config(text=label, fg=color)
-            icon.config(image=state['photos'][-1])
+            icon.config(image=self.photos[-1])
 
-    def press(event):
-        state['last'] = (event.x, event.y)
-        move(event)
+    # ---- 計画と実行 ----
 
-    def move(event):
-        if state['last'] is None:
+    def set_session(self, session):
+        self.session = session
+        print(f'今の形:\n{text(session.current)}\n行ける形は {len(session.planner.shapes)} 通り',
+              flush=True)
+
+    def reload(self):
+        self._work(lambda: self._read_current('', False))
+
+    def start(self, execute):
+        from tkinter import messagebox
+
+        fit = self.found.usable[self.index]
+        if fit.shape == self.session.current:
+            self.message.set('今の形と同じなので、動かす手がありません')
             return
-        x0, y0 = state['last']
-        x1, y1 = event.x, event.y
-        r = PEN // 2
-        canvas.create_line(x0, y0, x1, y1, width=PEN, capstyle='round')
-        draw.line((x0, y0, x1, y1), fill='black', width=PEN)
-        for x, y in ((x0, y0), (x1, y1)):
-            draw.ellipse((x - r, y - r, x + r, y + r), fill='black')
-        state['last'] = (x1, y1)
+        if execute and not messagebox.askokcancel(
+                '実行', '計画を確かめたあと、すぐにモジュールが動きます。\n\n'
+                '途中でやめるときは「止める (脱力)」か、端末の Enter を押してください。'):
+            return
+        session, found, image = self.session, self.found, self.image.copy()
+        self._work(lambda: self._plan_and_run(session, image, found, fit, execute))
 
-    def release(_event):
-        state['last'] = None
+    def request_stop(self):
+        if self.busy and not self.stop.is_set():
+            self.stop.set()
+            self.message.set('止めています')
+            self.refresh()
+
+    def _work(self, function):
+        """
+        別のスレッドで function を動かす.
+
+        function は (知らせ, 変形したか, 新しい Session) を返す。今の形が分からなくなったら
+        Session の代わりに None、前のままでよければ False を返す。
+        """
+        def body():
+            try:
+                result = function()
+            except (ValueError, OSError, NoSolution) as error:
+                result = (f'計画を作れません: {error}', False, False)
+            except Exception as error:  # 画面が動いている途中のまま固まらないようにする
+                traceback.print_exc()
+                result = (f'失敗しました: {error}', False, None)
+            self.results.put(('end', result))
+
+        self.busy = True
+        self.stop.clear()
+        self.message.set('今の形を読んでいます')
+        self.refresh()
+        threading.Thread(target=body, daemon=True).start()
+
+    def _read_current(self, message, moved):
+        self.results.put(('text', '今の形を読んでいます'))
         try:
-            state['found'] = session.recognize(image)
+            session = self.make_session(positions_from_live())
         except ValueError as error:
-            message.set(str(error))
-            state['found'] = None
-        state['index'] = 0
-        refresh()
+            lines = [message, f'今の形が分かりません: {error}',
+                     '並べ直してから「今の形を読み直す」を押してください']
+            return '\n'.join(line for line in lines if line), moved, None
+        return message or '今の形を読みました。描いてください', moved, session
 
-    def clear():
-        draw.rectangle((0, 0, CANVAS, CANVAS), fill='white')
-        state['found'], state['index'] = None, 0
-        message.set('描いてください')
-        refresh()
+    def _plan_and_run(self, session, image, found, fit, execute):
+        self.results.put(('text', '計画を作って確かめています'))
+        path, _ = make_plan(session, image, found, fit)
+        if not check_offline(path, self.origin_id):
+            return 'シミュレータで失敗したので、実行しません', False, False
+        if self.stop.is_set() or self.closing:
+            return '実行する前にやめました', False, False
+        if not execute:
+            return f'計画を作りました\n{path}', False, False
+        self.results.put(('text', '実行しています'))
+        code = execute_stoppable(path, self.stop)
+        if self.closing:
+            return '', False, None
+        if code == 0:
+            return self._read_current('変形しました。続けて描けます', True)
+        if self.stop.is_set():
+            return self._read_current('止めて脱力しました', False)
+        return self._read_current('途中で失敗しました (理由は端末に出ています)', False)
 
-    def following():
-        state['index'] = (state['index'] + 1) % len(state['found'].usable)
-        refresh()
-
-    def finish(action):
-        fit = state['found'].usable[state['index']]
-        if fit.shape == session.current:
-            message.set('今の形と同じなので、動かす手がありません')
+    def _poll(self):
+        if self.enter.pressed():
+            self.request_stop()
+        while not self.results.empty():
+            kind, value = self.results.get()
+            if kind == 'text':
+                if not self.stop.is_set():
+                    self.message.set(value)
+                continue
+            message, moved, session = value
+            self.busy = False
+            if session is None:
+                self.session = self.found = None
+            elif session:
+                self.set_session(session)
+                if self.image.getextrema() != ((255, 255),) * 3:
+                    self.recognize()  # 行ける形と手数が変わるので選び直す
+            self.done = moved
+            self.message.set(message)
+            self.refresh()
+        if self.closing and not self.busy:
+            self.root.destroy()
             return
-        if action == 'real' and not messagebox.askokcancel(
-                '実機で実行', '計画を確かめたあと、すぐにサーボが回ります。\n'
-                '実機は今の形 (初期形状) に並んでいますか?\n\n'
-                '止めるときは、端末で Enter を押すと脱力します。'):
-            return
-        state['result'] = (image, state['found'], fit, action)
-        root.destroy()
-
-    tk.Button(root, text='消す', font=font, command=clear).grid(row=2, column=0, pady=8)
-    actions = [('次の候補', following),
-               ('計画だけ作る', lambda: finish('plan')),
-               ('シミュレーション', lambda: finish('sim'))]
-    if real:
-        actions.append(('実機で実行', lambda: finish('real')))
-    for column, (label, command) in enumerate(actions, 1):
-        button = tk.Button(root, text=label, font=font, command=command, state='disabled')
-        button.grid(row=2, column=column, pady=8)
-        buttons.append(button)
-    canvas.bind('<Button-1>', press)
-    canvas.bind('<B1-Motion>', move)
-    canvas.bind('<ButtonRelease-1>', release)
-    refresh()
-    root.mainloop()
-    return state['result']
+        self.root.after(POLL_MS, self._poll)
 
 
 def run_command(command, env=None):
@@ -352,6 +531,46 @@ def execute(path, action, origin_id, launch=True):
                         '-p', f'plan_file:={path}'], env=env)
 
 
+def execute_stoppable(path, stop):
+    """
+    今の ROS_DOMAIN_ID で動いているもので計画を実行し、終了コードを返す.
+
+    stop (threading.Event) が立ったら、plan_executor に Enter を送って脱力させる。
+    """
+    command = ['ros2', 'run', 'mocube_planner', 'plan_executor', '--ros-args',
+               '-p', f'plan_file:={path}']
+    print('$ ' + ' '.join(command), flush=True)
+    process = subprocess.Popen(command, stdin=subprocess.PIPE)
+    sent = False
+    while True:
+        try:
+            return process.wait(0.05)
+        except subprocess.TimeoutExpired:
+            pass
+        if stop.is_set() and not sent:
+            sent = True
+            try:
+                process.stdin.write(b'\n')
+                process.stdin.flush()
+            except BrokenPipeError:
+                pass  # ちょうど終わった
+
+
+def make_plan(session, image, found, fit):
+    """選んだ形を端末に示し、計画を作って保存する. (計画のパス, 計画) を返す."""
+    if found.problem:
+        print(f'絵にいちばん似た形 (似ている度合い {found.best.score * 100:.0f} %):\n'
+              f'{text(found.best.shape)}\n{replacement_message(found.problem)}')
+    print(f'使う形: {session.describe(fit)}\n{text(fit.shape)}')
+    if fit.score < POOR_SCORE:
+        print('注意: 絵にあまり似ていません。形が違うときは、描き直すか画面で選び直してください')
+    path, plan = session.save(image, fit, found.best if found.problem else None)
+    for number, step in enumerate(plan['steps'], 1):
+        print(format_step(number, step))
+    print(f'計画: {path}', flush=True)
+    return path, plan
+
+
 def confirm_real():
     try:
         answer = input('実機のサーボがすぐに回ります。始めるなら y と Enter: ')
@@ -368,7 +587,8 @@ def main():
     parser.add_argument('--run', choices=('sim', 'real'),
                         help='画像を渡したとき、計画を作ったあと実行する先')
     parser.add_argument('--no-launch', action='store_true',
-                        help='シミュレータを起動せず、もう動いているもの (ROS_DOMAIN_ID=77) で実行する')
+                        help='--run sim のとき、シミュレータを起動せず、もう動いているもの '
+                             '(ROS_DOMAIN_ID=77) で実行する。画面の「実行」は、いつも起動しない')
     parser.add_argument('-o', '--output', default='~/.ros/mocube/drawings',
                         help='計画と絵を残すフォルダ (既定: %(default)s)')
     parser.add_argument('--area-size', type=int, default=5,
@@ -380,40 +600,37 @@ def main():
     args = parser.parse_args()
 
     scenarios = Path(get_package_share_directory('mocube_planner')) / 'scenarios'
+    output = Path(args.output).expanduser().resolve()
+
+    def make_session(initial):
+        return Session(initial, output, args.area_size, args.max_group, args.speed_deg)
+
+    source = args.initial or scenarios / 'cat_to_dog_initial.json'
     try:
-        initial = load_initial(args.initial or scenarios / 'cat_to_dog_initial.json')
-        session = Session(initial, Path(args.output).expanduser().resolve(), args.area_size,
-                          args.max_group, args.speed_deg)
-        print(f'今の形:\n{text(session.current)}\n行ける形は {len(session.planner.shapes)} 通り')
-        if args.image:
+        if not args.image:
+            # live は画面の中で読む。揃わなくても、並べ直して読み直せる
+            initial = None if source == 'live' else load_initial(source)
+            window = DrawWindow(make_session, args.origin_id, initial)
+        else:
+            session = make_session(load_initial(source))
+            print(f'今の形:\n{text(session.current)}\n'
+                  f'行ける形は {len(session.planner.shapes)} 通り')
             with Image.open(args.image) as opened:
                 image = opened.copy()
             found = session.recognize(image)
-            fit, action = found.usable[0], args.run or 'plan'
-        else:
-            # シミュレータのドメインにいるときは、実機には届かない
-            chosen = show_window(session, os.environ.get('ROS_DOMAIN_ID') != SIM_DOMAIN)
-            if chosen is None:
-                sys.exit('描かずに閉じました')
-            image, found, fit, action = chosen
-        if found.problem:
-            print(f'絵にいちばん似た形 (似ている度合い {found.best.score * 100:.0f} %):\n'
-                  f'{text(found.best.shape)}\n{replacement_message(found.problem)}')
-        print(f'使う形: {session.describe(fit)}\n{text(fit.shape)}')
-        if fit.score < POOR_SCORE:
-            print('注意: 絵にあまり似ていません。形が違うときは、描き直すか画面で選び直してください')
-        path, plan = session.save(image, fit, found.best if found.problem else None)
+            path, _ = make_plan(session, image, found, found.usable[0])
     except (ValueError, OSError, NoSolution) as error:
         sys.exit(f'計画を作れません: {error}')
-    for number, step in enumerate(plan['steps'], 1):
-        print(format_step(number, step))
-    print(f'計画: {path}')
+    if not args.image:
+        window.run()
+        return
+    action = args.run or 'plan'
 
     if not check_offline(path, args.origin_id):
         sys.exit('シミュレータで失敗したので、実行しません')
     if action == 'plan':
         return
-    if action == 'real' and args.image and not confirm_real():
+    if action == 'real' and not confirm_real():
         sys.exit('実行しませんでした')
     sys.exit(execute(path, action, args.origin_id, not args.no_launch))
 

@@ -163,7 +163,7 @@ ros2 run mocube_planner plan $P/scenarios/desk_bridge_initial.json $P/scenarios/
 ```bash
 ros2 run mocube_planner draw_plan                                 # 描く画面を開く
 ros2 run mocube_planner draw_plan 絵.png --run sim                # 画像から作り、シミュレータで実行
-ros2 run mocube_planner draw_plan --initial live                  # 今の実機の形 (/module_states) から始める
+ros2 run mocube_planner draw_plan --initial live                  # 動いている実機かシミュレータの今の形 (/module_states) から始める
 ros2 run mocube_planner draw_plan --initial 前の/plan.json        # 前の計画を終えた形から始める
 ```
 
@@ -174,12 +174,15 @@ ros2 run mocube_planner draw_plan --initial 前の/plan.json        # 前の計�
   違うときは「次の候補」で選び直せます
 - 今の形 (`--initial`) の既定は猫 (`cat_to_dog_initial.json`) です。**実機が別の形なら、必ず指定してください**
 - 計画は、必ず先に `sim_offline` で通しで確かめ、失敗したら実行しません
-- 「シミュレーション」は `demo.launch.py` を `ROS_DOMAIN_ID=77`、`ir_range:=0.02` で起動します。`ir_range` が 0.1 だと、
+- 画面の「実行」は、今の `ROS_DOMAIN_ID` で動いているもの (`real.launch.py` の実機か、`demo.launch.py` のシミュレータ) で
+  実行します。画面は実機とシミュレータで同じです。**実機では、確認に答えて計画の確かめが済むと、すぐにサーボが回ります**
+- 画面は閉じるまで開いたままです。実行が終わると今の形を `/module_states` から読み直すので、そのまま次の絵を描けます。
+  手で並べ直したときや、位置が揃わなかったときは「今の形を読み直す」を押します
+- 実行中に「止める (脱力)」か端末の Enter を押すと脱力します。画面を閉じるのは、終わるか止めてからです
+- 画像を渡したときの `--run sim` は `demo.launch.py` を `ROS_DOMAIN_ID=77`、`ir_range:=0.02` で起動します。`ir_range` が 0.1 だと、
   赤外線を受けた時刻によって `state_estimator` が塊の一部の位置を直し損ね、手が失敗することがあります
-- `--no-launch` をつけると、シミュレータを起動せず、もう動いているもの (`ROS_DOMAIN_ID=77`) で実行します。
-  `--initial live` と一緒に使うと、変形したあとの形から続けて描けます (`tmux.sh` の sim はこの形です)
-- 「実機で実行」には `real.launch.py` が動いている必要があります。確認に答えると **すぐにサーボが回ります**。
-  実行中に端末で Enter を押すと脱力します
+  `--no-launch` をつけると、起動せず、もう動いているもの (`ROS_DOMAIN_ID=77`) で実行します
+- 画像を渡したときの `--run real` には `real.launch.py` が動いている必要があります。確認に答えると **すぐにサーボが回ります**
 - 絵 (`drawing.png`)・重ねた絵 (`shape.png`、替えたときは元の形の `rejected.png` も)・計画 (`plan.json`) を `~/.ros/mocube/drawings/<日時>/` に残します
 
 手は x-z 平面の中だけで、条件は `--stable` と同じです (接地の幅は既定で 5 マス)。5 台の平面の形 63 通りの内訳は次のとおりです。
