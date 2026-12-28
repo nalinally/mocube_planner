@@ -56,6 +56,7 @@ MIN_SCALE = 0.6  # 画面をこれより小さくはできない
 TITLE = 'Draw Planner'
 PROMPT = '左の枠内に絵を描いてください'
 UNREACHABLE = '現在の形状からは変形できません'
+TIPS_OVER = '転倒する形状です'
 CELL_COLOR = (60, 130, 220)
 BAD_COLOR = (215, 60, 50)
 LIVE_TIMEOUT_S = 10.0
@@ -96,7 +97,7 @@ def positions_from_live(timeout=LIVE_TIMEOUT_S, count=5):
         deadline = time.monotonic() + timeout
         while True:
             ready = online & set(found)
-            problem = f'{count} 台の位置が揃いません (揃った ID {sorted(ready)})'
+            problem = f'{count} 台の位置を取得できません (取得済みの ID: {sorted(ready)})'
             if len(ready) >= count:
                 try:
                     return cells_from_positions({i: found[i] for i in ready})
@@ -117,10 +118,10 @@ def cells_from_positions(positions, tolerance=0.01):
         cell = tuple(round(v / EDGE_LENGTH) for v in position)
         if max(abs(v - c * EDGE_LENGTH) for v, c in zip(position, cell)) > tolerance:
             raise ValueError(
-                f'ID{i} が格子点にいません: {tuple(round(v, 3) for v in position)}')
+                f'ID{i} の位置が格子点から外れています: {tuple(round(v, 3) for v in position)}')
         cells.append(cell)
     if (0, 0, 0) not in cells or len(set(cells)) != len(cells):
-        raise ValueError(f'原点のモジュールが無いか、座標が重なっています: {cells}')
+        raise ValueError(f'原点のモジュールがないか、座標が重複しています: {cells}')
     cells.sort(key=lambda c: c != (0, 0, 0))
     return dict(enumerate(cells, STATIC_ID))
 
@@ -170,7 +171,7 @@ class Session:
         best = fits[0]
         problem = ''
         if best.shape not in moves:
-            problem = '倒れる' if tips_over(best.shape) else UNREACHABLE
+            problem = TIPS_OVER if tips_over(best.shape) else UNREACHABLE
         return Recognition(best, problem, [f for f in fits if f.shape in moves])
 
     def describe(self, fit):
@@ -184,7 +185,7 @@ class Session:
         rejected (使えなかった、絵にいちばん似た形) を渡すと、それを重ねた絵も書く。
         """
         if fit.shape == self.current:
-            raise ValueError('現在の形状と同じなので、動かす手がありません')
+            raise ValueError('現在の形状と同じため、変形は不要です')
         plan = self.planner.plan(fit.shape, self.speed_deg)
         name = datetime.now().strftime('%Y%m%d_%H%M%S')
         folder = self.output / name
@@ -203,8 +204,7 @@ class Session:
 
 
 def replacement_message(problem):
-    reason = f'{problem}。' if problem == UNREACHABLE else f'この形は{problem}ので、'
-    return f'{reason}代わりにこの形にします'
+    return f'{problem}。変形可能な別の形状にします'
 
 
 def shape_icon(shape, color, size):
@@ -278,7 +278,7 @@ class DrawWindow:
         bar = tk.Frame(body)
         bar.grid(row=2, column=0, columnspan=2, pady=8)
         self.buttons = {}
-        for name, command in (('消す', self.clear), ('次の候補', self.following),
+        for name, command in (('消去', self.clear), ('次の候補', self.following),
                               ('現在の形状を再取得', self.reload),
                               ('計画', lambda: self.start(False)),
                               ('実行', lambda: self.start(True)),
@@ -317,7 +317,7 @@ class DrawWindow:
 
     def close(self):
         if self.busy:
-            self.message.set('動いている途中です。終わるか、止めてから閉じてください')
+            self.message.set('処理中のため閉じられません。完了後、または全サーボFree後に閉じてください')
             return
         self.root.destroy()
 
@@ -409,7 +409,7 @@ class DrawWindow:
 
         found = self.found
         idle = not self.busy
-        usable = {'消す': idle, '現在の形状を再取得': idle, '次の候補': idle and found is not None,
+        usable = {'消去': idle, '現在の形状を再取得': idle, '次の候補': idle and found is not None,
                   '計画': idle and found is not None, '実行': idle and found is not None,
                   '全サーボFree': self.busy and not self.stop.is_set()}
         for name, button in self.buttons.items():
@@ -417,17 +417,17 @@ class DrawWindow:
         shown = self.image
         side, panel = round(CANVAS * self.scale), round(PANEL * self.scale)
         blank = Image.new('RGB', (panel, panel), 'white')
-        rows = [('絵に似た形', 'black', blank), ('使う形', 'black', blank)]
+        rows = [('認識形状', 'black', blank), ('使用する形状', 'black', blank)]
         if found is not None:
             fit = found.usable[self.index]
             shown = overlay(self.image, fit)
             color = BAD_COLOR if found.problem else CELL_COLOR
             # 全文は下の知らせに出る。見出しに入れると、画面の幅からはみ出す
-            note = '変形不可' if found.problem == UNREACHABLE else found.problem
-            rows[0] = (f'絵に似た形 ({note})' if note else '絵に似た形',
+            note = {UNREACHABLE: '変形不可', TIPS_OVER: '転倒'}.get(found.problem)
+            rows[0] = (f'認識形状 ({note})' if note else '認識形状',
                        'red3' if found.problem else 'black',
                        shape_icon(found.best.shape, color, panel))
-            rows[1] = ('代わりの形' if found.problem else '使う形', 'black',
+            rows[1] = ('代替形状' if found.problem else '使用する形状', 'black',
                        shape_icon(fit.shape, CELL_COLOR, panel))
         if shown.width != side:
             shown = shown.resize((side, side), Image.LANCZOS)
@@ -452,7 +452,7 @@ class DrawWindow:
     def start(self, execute):
         fit = self.found.usable[self.index]
         if fit.shape == self.session.current:
-            self.message.set('現在の形状と同じなので、動かす手がありません')
+            self.message.set('現在の形状と同じため、変形は不要です')
             return
         session, found, image = self.session, self.found, self.image.copy()
         self._work(lambda: self._plan_and_run(session, image, found, fit, execute))
@@ -474,10 +474,10 @@ class DrawWindow:
             try:
                 result = function()
             except (ValueError, OSError, NoSolution) as error:
-                result = (f'計画を作れません: {error}', False, False)
+                result = (f'変形計画を作成できません: {error}', False, False)
             except Exception as error:  # 画面が動いている途中のまま固まらないようにする
                 traceback.print_exc()
-                result = (f'失敗しました: {error}', False, None)
+                result = (f'エラーが発生しました: {error}', False, None)
             self.results.put(('end', result))
 
         self.busy = True
@@ -492,19 +492,19 @@ class DrawWindow:
             session = self.make_session(positions_from_live())
         except ValueError as error:
             lines = [message, f'現在の形状を取得できません: {error}',
-                     '並べ直してから「現在の形状を再取得」を押してください']
+                     'モジュールの配置を確認し、「現在の形状を再取得」を押してください']
             return '\n'.join(line for line in lines if line), moved, None
         return message or PROMPT, moved, session
 
     def _plan_and_run(self, session, image, found, fit, execute):
-        self.results.put(('text', '変形計画を作っています'))
+        self.results.put(('text', '変形計画を作成しています'))
         path, _ = make_plan(session, image, found, fit)
         if not check_offline(path, self.origin_id):
-            return 'シミュレータで失敗したので、実行しません', False, False
+            return 'シミュレーションに失敗したため、実行を中止しました', False, False
         if self.stop.is_set() or self.closing:
-            return '実行する前にやめました', False, False
+            return '実行前に中止しました', False, False
         if not execute:
-            return f'計画を作りました\n{path}', False, False
+            return f'変形計画を作成しました\n{path}', False, False
         self.results.put(('text', '実行しています'))
         code = execute_stoppable(path, self.stop)
         if self.closing:
@@ -513,7 +513,7 @@ class DrawWindow:
             return self._read_current('変形が完了しました', True)
         if self.stop.is_set():
             return self._read_current('全サーボをFreeしました', False)
-        return self._read_current('途中で失敗しました (理由は端末に出ています)', False)
+        return self._read_current('変形に失敗しました。詳細は端末を確認してください', False)
 
     def _poll(self):
         self.fit_window()

@@ -59,14 +59,14 @@ def ink_mask(image):
     white = Image.new('RGBA', rgba.size, 'white')
     gray = np.asarray(Image.alpha_composite(white, rgba).convert('L'))
     if int(gray.max()) - int(gray.min()) < MIN_CONTRAST:
-        raise ValueError('絵に何も描かれていません')
+        raise ValueError('絵が描かれていません')
     mask = gray <= _threshold(gray)
     border = np.concatenate([mask[0], mask[-1], mask[:, 0], mask[:, -1]])
     if border.mean() > 0.5:
         mask = ~mask  # 暗い地に明るい線
     labels, count = ndimage.label(mask, np.ones((3, 3)))
     if count == 0:
-        raise ValueError('絵に何も描かれていません')
+        raise ValueError('絵が描かれていません')
     sizes = np.bincount(labels.ravel())
     sizes[0] = 0
     return (sizes >= 0.01 * sizes.max())[labels]  # 写真のごみを除く

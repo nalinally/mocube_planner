@@ -74,7 +74,7 @@ def test_light_drawing_on_dark_background(planner):
 
 
 def test_blank_drawing_is_rejected(planner):
-    with pytest.raises(ValueError, match='何も'):
+    with pytest.raises(ValueError, match='描かれていません'):
         fit_shapes(Image.new('RGB', (100, 100), 'white'), planner.shapes)
 
 
@@ -89,7 +89,7 @@ def test_number_of_reachable_shapes(planner):
 
 
 @pytest.mark.parametrize('target, problem', [
-    (shape('####', '#...'), '倒れる'),
+    (shape('####', '#...'), '転倒する形状です'),
     (shape('#####'), '現在の形状からは変形できません'),
     (shape('...#', '####'), ''),
 ])
