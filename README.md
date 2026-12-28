@@ -176,6 +176,8 @@ ros2 run mocube_planner draw_plan --initial 前の/plan.json        # 前の計�
 - 計画は、必ず先に `sim_offline` で通しで確かめ、失敗したら実行しません
 - 「シミュレーション」は `demo.launch.py` を `ROS_DOMAIN_ID=77`、`ir_range:=0.02` で起動します。`ir_range` が 0.1 だと、
   赤外線を受けた時刻によって `state_estimator` が塊の一部の位置を直し損ね、手が失敗することがあります
+- `--no-launch` をつけると、シミュレータを起動せず、もう動いているもの (`ROS_DOMAIN_ID=77`) で実行します。
+  `--initial live` と一緒に使うと、変形したあとの形から続けて描けます (`tmux.sh` の sim はこの形です)
 - 「実機で実行」には `real.launch.py` が動いている必要があります。確認に答えると **すぐにサーボが回ります**。
   実行中に端末で Enter を押すと脱力します
 - 絵 (`drawing.png`)・重ねた絵 (`shape.png`、替えたときは元の形の `rejected.png` も)・計画 (`plan.json`) を `~/.ros/mocube/drawings/<日時>/` に残します

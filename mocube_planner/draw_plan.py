@@ -10,6 +10,7 @@
 
 今の形 (--initial) は、シナリオの JSON、計画の JSON (その計画を終えた形)、live (/module_states の今の形) の
 どれか。計画と絵は --output のフォルダに残す。作った計画は、必ず先に sim_offline で確かめる。
+シミュレータがもう動いているときは、--no-launch をつけると、起動せずにそこで実行する。
 実機での実行 (--run real) には、real.launch.py が動いている必要がある。
 実行中に Enter を押すと、全サーボを脱力して終わる (plan_executor)。
 """
@@ -193,8 +194,12 @@ def shape_icon(shape, color, size):
     return image
 
 
-def show_window(session):
-    """描く画面を開く. (絵, 認識の結果, 選んだ形, 'plan' / 'sim' / 'real') を返す. 閉じられたら None."""
+def show_window(session, real=True):
+    """
+    描く画面を開く. (絵, 認識の結果, 選んだ形, 'plan' / 'sim' / 'real') を返す. 閉じられたら None.
+
+    real が False なら「実機で実行」を出さない。
+    """
     import tkinter as tk
     from tkinter import messagebox
     from PIL import ImageTk
@@ -298,11 +303,12 @@ def show_window(session):
         root.destroy()
 
     tk.Button(root, text='消す', font=font, command=clear).grid(row=2, column=0, pady=8)
-    for column, (label, command) in enumerate((
-            ('次の候補', following),
-            ('計画だけ作る', lambda: finish('plan')),
-            ('シミュレーション', lambda: finish('sim')),
-            ('実機で実行', lambda: finish('real'))), 1):
+    actions = [('次の候補', following),
+               ('計画だけ作る', lambda: finish('plan')),
+               ('シミュレーション', lambda: finish('sim'))]
+    if real:
+        actions.append(('実機で実行', lambda: finish('real')))
+    for column, (label, command) in enumerate(actions, 1):
         button = tk.Button(root, text=label, font=font, command=command, state='disabled')
         button.grid(row=2, column=column, pady=8)
         buttons.append(button)
@@ -331,16 +337,19 @@ def check_offline(path, origin_id):
                         '--origin-id', str(origin_id)]) == 0
 
 
-def execute(path, action, origin_id):
-    """計画を実行し、終了コードを返す."""
+def execute(path, action, origin_id, launch=True):
+    """計画を実行し、終了コードを返す. launch が False なら、動いているシミュレータを使う."""
+    env = dict(os.environ)
     if action == 'sim':
+        env['ROS_DOMAIN_ID'] = SIM_DOMAIN
+    if action == 'sim' and launch:
         print('RViz を閉じるか Ctrl+C で終わります', flush=True)
         return run_command(
             ['ros2', 'launch', 'mocube_sim', 'demo.launch.py', f'plan_file:={path}',
              f'origin_id:={origin_id}', f'ir_range:={SIM_IR_RANGE}'],
-            env={**os.environ, 'ROS_DOMAIN_ID': SIM_DOMAIN})
+            env=env)
     return run_command(['ros2', 'run', 'mocube_planner', 'plan_executor', '--ros-args',
-                        '-p', f'plan_file:={path}'])
+                        '-p', f'plan_file:={path}'], env=env)
 
 
 def confirm_real():
@@ -358,6 +367,8 @@ def main():
     parser.add_argument('--initial', help='今の形 (既定: 猫 cat_to_dog_initial.json)')
     parser.add_argument('--run', choices=('sim', 'real'),
                         help='画像を渡したとき、計画を作ったあと実行する先')
+    parser.add_argument('--no-launch', action='store_true',
+                        help='シミュレータを起動せず、もう動いているもの (ROS_DOMAIN_ID=77) で実行する')
     parser.add_argument('-o', '--output', default='~/.ros/mocube/drawings',
                         help='計画と絵を残すフォルダ (既定: %(default)s)')
     parser.add_argument('--area-size', type=int, default=5,
@@ -380,7 +391,8 @@ def main():
             found = session.recognize(image)
             fit, action = found.usable[0], args.run or 'plan'
         else:
-            chosen = show_window(session)
+            # シミュレータのドメインにいるときは、実機には届かない
+            chosen = show_window(session, os.environ.get('ROS_DOMAIN_ID') != SIM_DOMAIN)
             if chosen is None:
                 sys.exit('描かずに閉じました')
             image, found, fit, action = chosen
@@ -403,7 +415,7 @@ def main():
         return
     if action == 'real' and args.image and not confirm_real():
         sys.exit('実行しませんでした')
-    sys.exit(execute(path, action, args.origin_id))
+    sys.exit(execute(path, action, args.origin_id, not args.no_launch))
 
 
 if __name__ == '__main__':
