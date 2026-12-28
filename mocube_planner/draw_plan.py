@@ -51,6 +51,8 @@ CANVAS = 480
 PEN = 14
 PANEL = 210
 POLL_MS = 50
+FONT_SIZE = 13
+MIN_SCALE = 0.6  # 画面をこれより小さくはできない
 TITLE = 'Draw Planner'
 PROMPT = '左の枠内に絵を描いてください'
 CELL_COLOR = (60, 130, 220)
@@ -224,10 +226,13 @@ class DrawWindow:
     make_session は、今の形 ({ID: 座標}) から Session を作る関数。initial が None なら、
     始めの形も /module_states から読む。時間のかかること (今の形を読む、計画を確かめる、実行する) は
     別のスレッドで行い、画面は _poll で結果を受け取る。
+
+    画面の大きさを変えると、中身も合わせて伸び縮みする (scale 倍)。絵 (image) はいつも CANVAS 四方で持つ。
     """
 
     def __init__(self, make_session, origin_id, initial=None):
         import tkinter as tk
+        from tkinter.font import Font
         from mocube_planner.plan_executor import EnterWatcher
 
         self.make_session = make_session
@@ -248,13 +253,15 @@ class DrawWindow:
 
         self.root = root = tk.Tk()
         root.title(TITLE)
-        root.resizable(False, False)
         root.protocol('WM_DELETE_WINDOW', self.close)
-        font = ('IPAexGothic', 13)
-        self.canvas = tk.Canvas(root, width=CANVAS, height=CANVAS, bg='white', cursor='pencil',
+        self.scale = 1.0
+        self.font = font = Font(root, family='IPAexGothic', size=FONT_SIZE)
+        self.body = body = tk.Frame(root)
+        body.place(relx=0.5, rely=0.5, anchor='center')
+        self.canvas = tk.Canvas(body, width=CANVAS, height=CANVAS, bg='white', cursor='pencil',
                                 highlightthickness=1, highlightbackground='gray')
         self.canvas.grid(row=0, column=0, padx=8, pady=8)
-        panel = tk.Frame(root)
+        panel = tk.Frame(body)
         panel.grid(row=0, column=1, padx=(0, 8), pady=8, sticky='n')
         self.titles = [tk.Label(panel, font=font) for _ in range(2)]
         self.icons = [tk.Label(panel) for _ in range(2)]
@@ -263,9 +270,10 @@ class DrawWindow:
             icon.pack(pady=(0, 12))
         self.message = tk.StringVar()
         # 行数が変わっても画面の大きさが動かないように、高さを決めておく
-        tk.Label(root, textvariable=self.message, font=font, height=4,
-                 wraplength=CANVAS + PANEL).grid(row=1, column=0, columnspan=2)
-        bar = tk.Frame(root)
+        self.label = tk.Label(body, textvariable=self.message, font=font, height=4,
+                              wraplength=CANVAS + PANEL)
+        self.label.grid(row=1, column=0, columnspan=2)
+        bar = tk.Frame(body)
         bar.grid(row=2, column=0, columnspan=2, pady=8)
         self.buttons = {}
         for name, command in (('消す', self.clear), ('次の候補', self.following),
@@ -278,6 +286,13 @@ class DrawWindow:
         self.canvas.bind('<Button-1>', self.press)
         self.canvas.bind('<B1-Motion>', self.move)
         self.canvas.bind('<ButtonRelease-1>', self.release)
+
+        self.refresh()
+        root.update_idletasks()
+        self.natural = (body.winfo_reqwidth(), body.winfo_reqheight())
+        root.geometry('{}x{}'.format(*self.natural))
+        root.minsize(*(round(v * MIN_SCALE) for v in self.natural))
+        self.fitted = self.natural  # 中身を合わせ終えた画面の大きさ
 
         if initial is None:
             self.reload()
@@ -304,6 +319,30 @@ class DrawWindow:
             return
         self.root.destroy()
 
+    # ---- 大きさ ----
+
+    def fit_window(self):
+        """画面の大きさが変わっていたら、中身をちょうど入る大きさにする."""
+        size = (self.root.winfo_width(), self.root.winfo_height())
+        if size == self.fitted or min(size) <= 1:
+            return
+        self.fitted = size
+        scale = min(v / n for v, n in zip(size, self.natural))
+        while True:
+            self._set_scale(scale)
+            self.root.update_idletasks()
+            needed = (self.body.winfo_reqwidth(), self.body.winfo_reqheight())
+            if all(n <= v for n, v in zip(needed, size)) or scale < MIN_SCALE / 2:
+                return
+            scale *= 0.97  # 余白と文字は倍率どおりには縮まないので、はみ出したら少し縮める
+
+    def _set_scale(self, scale):
+        self.scale = scale
+        self.font.configure(size=max(1, int(FONT_SIZE * scale)))
+        self.label.config(wraplength=round((CANVAS + PANEL) * scale))
+        self.canvas.config(width=round(CANVAS * scale), height=round(CANVAS * scale))
+        self.refresh()
+
     # ---- 絵 ----
 
     def press(self, event):
@@ -311,16 +350,17 @@ class DrawWindow:
             return
         if self.done:
             self.clear()
-        self.last = (event.x, event.y)
+        self.last = (event.x / self.scale, event.y / self.scale)
         self.move(event)
 
     def move(self, event):
         if self.last is None:
             return
         x0, y0 = self.last
-        x1, y1 = event.x, event.y
+        x1, y1 = event.x / self.scale, event.y / self.scale
         r = PEN // 2
-        self.canvas.create_line(x0, y0, x1, y1, width=PEN, capstyle='round')
+        self.canvas.create_line(*(v * self.scale for v in (x0, y0, x1, y1)),
+                                width=PEN * self.scale, capstyle='round')
         self.draw.line((x0, y0, x1, y1), fill='black', width=PEN)
         for x, y in ((x0, y0), (x1, y1)):
             self.draw.ellipse((x - r, y - r, x + r, y + r), fill='black')
@@ -373,7 +413,8 @@ class DrawWindow:
         for name, button in self.buttons.items():
             button.config(state='normal' if usable[name] else 'disabled')
         shown = self.image
-        blank = Image.new('RGB', (PANEL, PANEL), 'white')
+        side, panel = round(CANVAS * self.scale), round(PANEL * self.scale)
+        blank = Image.new('RGB', (panel, panel), 'white')
         rows = [('絵に似た形', 'black', blank), ('使う形', 'black', blank)]
         if found is not None:
             fit = found.usable[self.index]
@@ -381,9 +422,11 @@ class DrawWindow:
             color = BAD_COLOR if found.problem else CELL_COLOR
             rows[0] = (f'絵に似た形 ({found.problem})' if found.problem else '絵に似た形',
                        'red3' if found.problem else 'black',
-                       shape_icon(found.best.shape, color, PANEL))
+                       shape_icon(found.best.shape, color, panel))
             rows[1] = ('代わりの形' if found.problem else '使う形', 'black',
-                       shape_icon(fit.shape, CELL_COLOR, PANEL))
+                       shape_icon(fit.shape, CELL_COLOR, panel))
+        if shown.width != side:
+            shown = shown.resize((side, side), Image.LANCZOS)
         self.photos = [ImageTk.PhotoImage(shown)]
         self.canvas.delete('all')
         self.canvas.create_image(0, 0, image=self.photos[0], anchor='nw')
@@ -469,6 +512,7 @@ class DrawWindow:
         return self._read_current('途中で失敗しました (理由は端末に出ています)', False)
 
     def _poll(self):
+        self.fit_window()
         if self.enter.pressed():
             self.request_stop()
         while not self.results.empty():
