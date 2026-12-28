@@ -3,8 +3,8 @@ import json
 from mocube_planner.backends.search import NoSolution
 from mocube_planner.commands import EDGE_LENGTH
 from mocube_planner.draw_plan import cells_from_positions, load_initial, Session
-from mocube_planner.planar import PlanarPlanner, shape_of
-from mocube_planner.shape_fit import fit_shapes, normalize
+from mocube_planner.planar import PlanarPlanner, shape_of, tips_over
+from mocube_planner.shape_fit import all_shapes, fit_shapes, normalize
 from PIL import Image, ImageDraw
 import pytest
 
@@ -40,8 +40,8 @@ def strokes(*lines, width=12, size=480):
     return image
 
 
-def test_filled_drawing_of_every_shape_is_recognized(planner):
-    shapes = planner.shapes
+def test_filled_drawing_of_every_shape_is_recognized():
+    shapes = all_shapes(5)
     for target in shapes:
         best = fit_shapes(filled(target), shapes)[0]
         assert best.shape == target
@@ -75,7 +75,30 @@ def test_blank_drawing_is_rejected(planner):
 
 
 def test_number_of_reachable_shapes(planner):
-    assert len(planner.shapes) == 43
+    shapes = all_shapes(5)
+    lines = {shape('#####'), shape('#', '#', '#', '#', '#')}
+    assert len(shapes) == 63
+    assert sum(tips_over(s) for s in shapes) == 14
+    # 倒れない形には、横 1 列と縦 1 列のほかは全部行ける
+    assert set(planner.shapes) == {s for s in shapes if not tips_over(s)} - lines
+    assert len(PlanarPlanner(CAT, size=3).shapes) == 43
+
+
+@pytest.mark.parametrize('target, problem', [
+    (shape('####', '#...'), '倒れる'),
+    (shape('#####'), '今の形からは行けない'),
+    (shape('...#', '####'), ''),
+])
+def test_unusable_shape_is_reported_and_replaced(planner, tmp_path, target, problem):
+    session = Session(CAT, tmp_path)
+    image = filled(target)
+    found = session.recognize(image)
+    assert found.best.shape == target
+    assert found.problem == problem
+    assert found.usable[0].shape in planner.shapes
+    assert (found.usable[0].shape == target) == (not problem)
+    path, _ = session.save(image, found.usable[0], found.best if problem else None)
+    assert (path.parent / 'rejected.png').exists() == bool(problem)
 
 
 @pytest.mark.parametrize('part', range(4))
@@ -103,7 +126,7 @@ def test_saved_plan_can_be_the_next_initial(tmp_path):
     session = Session(CAT, tmp_path)
     target = shape('#.#', '###')
     image = filled(target)
-    path, plan = session.save(image, session.candidates(image)[0])
+    path, plan = session.save(image, session.recognize(image).usable[0])
     assert json.loads(path.read_text(encoding='utf-8'))['steps']
     assert (path.parent / 'drawing.png').exists() and (path.parent / 'shape.png').exists()
     after = load_initial(path)
@@ -115,7 +138,7 @@ def test_current_shape_is_rejected(tmp_path):
     session = Session(CAT, tmp_path)
     image = filled(shape_of(CAT.values()))
     with pytest.raises(ValueError, match='今の形'):
-        session.save(image, session.candidates(image)[0])
+        session.save(image, session.recognize(image).usable[0])
     assert not list(tmp_path.iterdir())
 
 

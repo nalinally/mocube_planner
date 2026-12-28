@@ -30,6 +30,17 @@ def normalize(cells):
     return frozenset((x - x0, z - z0) for x, z in cells)
 
 
+def all_shapes(count):
+    """面でつながった count マスの平面の形をすべて返す (回転や反転は別の形として数える)."""
+    shapes = {frozenset([(0, 0)])}
+    for _ in range(count - 1):
+        shapes = {normalize(shape | {(x + dx, z + dz)})
+                  for shape in shapes for x, z in shape
+                  for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                  if (x + dx, z + dz) not in shape}
+    return shapes
+
+
 def _threshold(gray):
     """大津の方法のしきい値."""
     counts = np.bincount(gray.ravel(), minlength=256).astype(float)

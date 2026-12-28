@@ -27,9 +27,19 @@ def shape_of(cells):
     return normalize((c[0], c[2]) for c in cells)
 
 
+def tips_over(shape):
+    """形 (x, z) を床に置いて立てたとき、重心が支えの外に出て倒れるか."""
+    cells = {i: (x, 0, z) for i, (x, z) in enumerate(sorted(normalize(shape)))}
+    try:
+        check_state(cells, Area(0, 0, len(cells), 1))
+    except ValueError:
+        return True
+    return False
+
+
 class PlanarPlanner:
 
-    def __init__(self, initial, size=3, max_group=3):
+    def __init__(self, initial, size=5, max_group=3):
         """今の形 initial ({ID: 座標}、ID1 が原点) から行ける形を調べる. 条件に合わなければ ValueError."""
         if len({c[1] for c in initial.values()}) != 1:
             raise ValueError('初期形状が x-z 平面に並んでいません')

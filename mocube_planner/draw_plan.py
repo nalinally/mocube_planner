@@ -1,7 +1,9 @@
 """
 絵を描くと、いちばん似ている 5 台の形を選び、そこへ変形する計画を作って実行するコマンド.
 
-選ぶのは、今の形から x-z 平面の中の手だけで、倒れずに行ける形 (planar.py)。絵の右が x の正、上が z の正。
+まず、倒れるかどうかを考えずに、5 台の平面の形すべてからいちばん似た形を選ぶ。それが倒れる形か、
+今の形から x-z 平面の手で行けない形なら、そのことを示し、行ける形 (planar.py) の中でいちばん似たものを
+代わりにする。絵の右が x の正、上が z の正。
 
   ros2 run mocube_planner draw_plan                    # 描く画面を開く
   ros2 run mocube_planner draw_plan cat.png --run sim  # 画像から作って、シミュレータで実行する
@@ -13,6 +15,7 @@
 """
 
 import argparse
+from collections import namedtuple
 from datetime import datetime
 import json
 import os
@@ -26,16 +29,25 @@ from mocube_planner.backends.search import NoSolution
 from mocube_planner.commands import EDGE_LENGTH
 from mocube_planner.model import load_scenario, STATIC_ID
 from mocube_planner.plan import format_step
-from mocube_planner.planar import PlanarPlanner, shape_of
-from mocube_planner.shape_fit import cell_boxes, fit_shapes, text
+from mocube_planner.planar import PlanarPlanner, shape_of, tips_over
+from mocube_planner.shape_fit import all_shapes, cell_boxes, fit_shapes, text
 from PIL import Image, ImageDraw
 
 SIM_DOMAIN = '77'  # tmux.sh の sim と同じ。実機と混ざらないようにする
+# tmux.sh の sim と同じ。demo.launch.py の既定 (0.1) では、受信の時刻によって state_estimator が
+# 塊の一部の位置を直し損ね、手が失敗することがある
+SIM_IR_RANGE = 0.02
 CANVAS = 480
 PEN = 14
+PANEL = 210
 CELL_COLOR = (60, 130, 220)
+BAD_COLOR = (215, 60, 50)
 LIVE_TIMEOUT_S = 10.0
 POOR_SCORE = 0.5  # 似ている度合いがこれより低ければ知らせる
+
+# best: 絵にいちばん似た形、problem: それを使えない理由 (使えるなら '')、
+# usable: 行ける形を絵に似ている順に並べた Fit のリスト (使えるときは先頭が best)
+Recognition = namedtuple('Recognition', 'best problem usable')
 
 
 def positions_from_live(timeout=LIVE_TIMEOUT_S, count=5):
@@ -96,38 +108,54 @@ def load_initial(source):
     return {int(i): tuple(c) for i, c in last.items()}
 
 
-def overlay(image, fit):
+def overlay(image, fit, color=CELL_COLOR):
     """絵に、当てはめたマスを重ねた画像を返す."""
     base = image.convert('RGB')
     layer = base.copy()
     draw = ImageDraw.Draw(layer)
     line = max(2, max(base.size) // 160)
     for box in cell_boxes(fit):
-        draw.rectangle(box, fill=CELL_COLOR, outline=(255, 255, 255), width=line)
+        draw.rectangle(box, fill=color, outline=(255, 255, 255), width=line)
     return Image.blend(base, layer, 0.55)
 
 
 class Session:
     """今の形と、描いた絵から計画を作って保存するまで. 画面にも ROS にも依存しない."""
 
-    def __init__(self, initial, output, size=3, max_group=3, speed_deg=100.0):
+    def __init__(self, initial, output, size=5, max_group=3, speed_deg=100.0):
         self.planner = PlanarPlanner(initial, size, max_group)
         self.current = shape_of(initial.values())
         self.output = Path(output)
         self.speed_deg = speed_deg
 
-    def candidates(self, image):
-        """行ける形を、絵に似ている順に返す (Fit のリスト). 同じ似方なら手数の少ない順."""
+    def recognize(self, image):
+        """
+        絵に似た形を選ぶ (Recognition).
+
+        まず倒れるかどうかを考えずに全部の形から選び、使えなければその理由と、代わりの形を返す。
+        同じ似方なら、行ける形、手数の少ない形の順に選ぶ。
+        """
         moves = self.planner.shapes
-        return sorted(fit_shapes(image, moves), key=lambda f: (-round(f.score, 3), moves[f.shape]))
+        shapes = all_shapes(len(self.planner.initial))
+        fits = sorted(fit_shapes(image, shapes),
+                      key=lambda f: (-round(f.score, 3), moves.get(f.shape, 1000)))
+        best = fits[0]
+        problem = ''
+        if best.shape not in moves:
+            problem = '倒れる' if tips_over(best.shape) else '今の形からは行けない'
+        return Recognition(best, problem, [f for f in fits if f.shape in moves])
 
     def describe(self, fit):
         moves = self.planner.shapes[fit.shape]
         note = '今の形と同じです' if moves == 0 else f'{moves} 手'
         return f'似ている度合い {fit.score * 100:.0f} %、{note}'
 
-    def save(self, image, fit):
-        """計画を作り、絵・重ねた絵・計画を新しいフォルダに書く. (計画のパス, 計画) を返す."""
+    def save(self, image, fit, rejected=None):
+        """
+        計画を作り、絵・重ねた絵・計画を新しいフォルダに書く. (計画のパス, 計画) を返す.
+
+        rejected (使えなかった、絵にいちばん似た形) を渡すと、それを重ねた絵も書く。
+        """
         if fit.shape == self.current:
             raise ValueError('今の形と同じなので、動かす手がありません')
         plan = self.planner.plan(fit.shape, self.speed_deg)
@@ -140,13 +168,33 @@ class Session:
         folder.mkdir(parents=True)
         image.convert('RGB').save(folder / 'drawing.png')
         overlay(image, fit).save(folder / 'shape.png')
+        if rejected is not None:
+            overlay(image, rejected, BAD_COLOR).save(folder / 'rejected.png')
         path = folder / 'plan.json'
         path.write_text(json.dumps(plan, indent=2, ensure_ascii=False), encoding='utf-8')
         return path, plan
 
 
+def replacement_message(problem):
+    return f'この形は{problem}ので、代わりにこの形にします'
+
+
+def shape_icon(shape, color, size):
+    """形だけを描いた正方形の画像を返す."""
+    image = Image.new('RGB', (size, size), 'white')
+    draw = ImageDraw.Draw(image)
+    cell = size // 5
+    columns = max(x for x, _ in shape) + 1
+    rows = max(z for _, z in shape) + 1
+    left, top = (size - columns * cell) // 2, (size - rows * cell) // 2
+    for x, z in shape:
+        x0, y0 = left + x * cell, top + (rows - 1 - z) * cell
+        draw.rectangle((x0, y0, x0 + cell, y0 + cell), fill=color, outline='white', width=2)
+    return image
+
+
 def show_window(session):
-    """描く画面を開く. (絵, 選んだ形, 'plan' / 'sim' / 'real') を返す. 閉じられたら None."""
+    """描く画面を開く. (絵, 認識の結果, 選んだ形, 'plan' / 'sim' / 'real') を返す. 閉じられたら None."""
     import tkinter as tk
     from tkinter import messagebox
     from PIL import ImageTk
@@ -158,25 +206,47 @@ def show_window(session):
     canvas = tk.Canvas(root, width=CANVAS, height=CANVAS, bg='white', cursor='pencil',
                        highlightthickness=1, highlightbackground='gray')
     canvas.grid(row=0, column=0, columnspan=5, padx=8, pady=8)
+    panel = tk.Frame(root)
+    panel.grid(row=0, column=5, padx=(0, 8), pady=8, sticky='n')
+    titles = [tk.Label(panel, font=font) for _ in range(2)]
+    icons = [tk.Label(panel) for _ in range(2)]
+    for title, icon in zip(titles, icons):
+        title.pack()
+        icon.pack(pady=(0, 12))
     message = tk.StringVar(value='1 筆でも塗りつぶしでも描けます。右が +x、上が上です')
-    tk.Label(root, textvariable=message, font=font).grid(row=1, column=0, columnspan=5)
-    state = {'last': None, 'fits': [], 'index': 0, 'photo': None, 'result': None}
+    tk.Label(root, textvariable=message, font=font).grid(row=1, column=0, columnspan=6)
+    state = {'last': None, 'found': None, 'index': 0, 'photos': [], 'result': None}
     image = Image.new('RGB', (CANVAS, CANVAS), 'white')
     draw = ImageDraw.Draw(image)
     buttons = []
 
     def refresh():
-        ready = bool(state['fits'])
+        found = state['found']
+        ready = found is not None
         for button in buttons:
             button.config(state='normal' if ready else 'disabled')
         canvas.delete('all')
         shown = image
+        blank = Image.new('RGB', (PANEL, PANEL), 'white')
+        rows = [('絵に似た形', 'black', blank), ('使う形', 'black', blank)]
         if ready:
-            fit = state['fits'][state['index']]
+            fit = found.usable[state['index']]
             shown = overlay(image, fit)
-            message.set(f"候補 {state['index'] + 1}: {session.describe(fit)}")
-        state['photo'] = ImageTk.PhotoImage(shown)
-        canvas.create_image(0, 0, image=state['photo'], anchor='nw')
+            color = BAD_COLOR if found.problem else CELL_COLOR
+            rows[0] = (f'絵に似た形 ({found.problem})' if found.problem else '絵に似た形',
+                       'red3' if found.problem else 'black',
+                       shape_icon(found.best.shape, color, PANEL))
+            rows[1] = ('代わりの形' if found.problem else '使う形', 'black',
+                       shape_icon(fit.shape, CELL_COLOR, PANEL))
+            head = (replacement_message(found.problem) if found.problem and state['index'] == 0
+                    else f"候補 {state['index'] + 1}")
+            message.set(f'{head}\n{session.describe(fit)}')
+        state['photos'] = [ImageTk.PhotoImage(shown)]
+        canvas.create_image(0, 0, image=state['photos'][0], anchor='nw')
+        for title, icon, (label, color, picture) in zip(titles, icons, rows):
+            state['photos'].append(ImageTk.PhotoImage(picture))
+            title.config(text=label, fg=color)
+            icon.config(image=state['photos'][-1])
 
     def press(event):
         state['last'] = (event.x, event.y)
@@ -197,25 +267,25 @@ def show_window(session):
     def release(_event):
         state['last'] = None
         try:
-            state['fits'] = session.candidates(image)
+            state['found'] = session.recognize(image)
         except ValueError as error:
             message.set(str(error))
-            state['fits'] = []
+            state['found'] = None
         state['index'] = 0
         refresh()
 
     def clear():
         draw.rectangle((0, 0, CANVAS, CANVAS), fill='white')
-        state['fits'], state['index'] = [], 0
+        state['found'], state['index'] = None, 0
         message.set('描いてください')
         refresh()
 
     def following():
-        state['index'] = (state['index'] + 1) % len(state['fits'])
+        state['index'] = (state['index'] + 1) % len(state['found'].usable)
         refresh()
 
     def finish(action):
-        fit = state['fits'][state['index']]
+        fit = state['found'].usable[state['index']]
         if fit.shape == session.current:
             message.set('今の形と同じなので、動かす手がありません')
             return
@@ -224,7 +294,7 @@ def show_window(session):
                 '実機は今の形 (初期形状) に並んでいますか?\n\n'
                 '止めるときは、端末で Enter を押すと脱力します。'):
             return
-        state['result'] = (image, fit, action)
+        state['result'] = (image, state['found'], fit, action)
         root.destroy()
 
     tk.Button(root, text='消す', font=font, command=clear).grid(row=2, column=0, pady=8)
@@ -239,6 +309,7 @@ def show_window(session):
     canvas.bind('<Button-1>', press)
     canvas.bind('<B1-Motion>', move)
     canvas.bind('<ButtonRelease-1>', release)
+    refresh()
     root.mainloop()
     return state['result']
 
@@ -266,7 +337,7 @@ def execute(path, action, origin_id):
         print('RViz を閉じるか Ctrl+C で終わります', flush=True)
         return run_command(
             ['ros2', 'launch', 'mocube_sim', 'demo.launch.py', f'plan_file:={path}',
-             f'origin_id:={origin_id}'],
+             f'origin_id:={origin_id}', f'ir_range:={SIM_IR_RANGE}'],
             env={**os.environ, 'ROS_DOMAIN_ID': SIM_DOMAIN})
     return run_command(['ros2', 'run', 'mocube_planner', 'plan_executor', '--ros-args',
                         '-p', f'plan_file:={path}'])
@@ -289,8 +360,8 @@ def main():
                         help='画像を渡したとき、計画を作ったあと実行する先')
     parser.add_argument('-o', '--output', default='~/.ros/mocube/drawings',
                         help='計画と絵を残すフォルダ (既定: %(default)s)')
-    parser.add_argument('--area-size', type=int, default=3,
-                        help='接地してよい幅 [マス]。5 にすると横に 4 台並ぶ形にも行ける')
+    parser.add_argument('--area-size', type=int, default=5,
+                        help='接地してよい幅 [マス] (既定: 5)。3 にすると、床に 4 台並ぶ形には行かない')
     parser.add_argument('--max-group', type=int, default=3, help='塊の手の最大の台数')
     parser.add_argument('--speed-deg', type=float, default=100.0, help='回転指令の大きさ [deg]')
     parser.add_argument('--origin-id', type=int, default=int(os.environ.get('ORIGIN_ID') or 1),
@@ -306,16 +377,20 @@ def main():
         if args.image:
             with Image.open(args.image) as opened:
                 image = opened.copy()
-            fit, action = session.candidates(image)[0], args.run or 'plan'
+            found = session.recognize(image)
+            fit, action = found.usable[0], args.run or 'plan'
         else:
             chosen = show_window(session)
             if chosen is None:
                 sys.exit('描かずに閉じました')
-            image, fit, action = chosen
-        print(f'選んだ形: {session.describe(fit)}\n{text(fit.shape)}')
+            image, found, fit, action = chosen
+        if found.problem:
+            print(f'絵にいちばん似た形 (似ている度合い {found.best.score * 100:.0f} %):\n'
+                  f'{text(found.best.shape)}\n{replacement_message(found.problem)}')
+        print(f'使う形: {session.describe(fit)}\n{text(fit.shape)}')
         if fit.score < POOR_SCORE:
-            print('注意: 絵にあまり似ていません。行ける形の中でいちばん近いものを選んでいます')
-        path, plan = session.save(image, fit)
+            print('注意: 絵にあまり似ていません。形が違うときは、描き直すか画面で選び直してください')
+        path, plan = session.save(image, fit, found.best if found.problem else None)
     except (ValueError, OSError, NoSolution) as error:
         sys.exit(f'計画を作れません: {error}')
     for number, step in enumerate(plan['steps'], 1):
