@@ -51,6 +51,8 @@ CANVAS = 480
 PEN = 14
 PANEL = 210
 POLL_MS = 50
+TITLE = '描いた形になる mocube'
+PROMPT = '左の枠内に絵を描いてください'
 CELL_COLOR = (60, 130, 220)
 BAD_COLOR = (215, 60, 50)
 LIVE_TIMEOUT_S = 10.0
@@ -170,8 +172,7 @@ class Session:
 
     def describe(self, fit):
         moves = self.planner.shapes[fit.shape]
-        note = '今の形と同じです' if moves == 0 else f'{moves} 手'
-        return f'似ている度合い {fit.score * 100:.0f} %、{note}'
+        return '今の形と同じです' if moves == 0 else f'{moves} 手で変形します'
 
     def save(self, image, fit, rejected=None):
         """
@@ -246,7 +247,7 @@ class DrawWindow:
         self.draw = ImageDraw.Draw(self.image)
 
         self.root = root = tk.Tk()
-        root.title('絵から変形')
+        root.title(TITLE)
         root.resizable(False, False)
         root.protocol('WM_DELETE_WINDOW', self.close)
         font = ('IPAexGothic', 13)
@@ -282,7 +283,7 @@ class DrawWindow:
             self.reload()
         else:
             self.set_session(make_session(initial))
-            self.message.set('1 筆でも塗りつぶしでも描けます。右が +x、上が上です')
+            self.message.set(PROMPT)
             self.refresh()
         root.after(POLL_MS, self._poll)
 
@@ -334,7 +335,7 @@ class DrawWindow:
     def clear(self):
         self.draw.rectangle((0, 0, CANVAS, CANVAS), fill='white')
         self.found, self.index, self.done = None, 0, False
-        self.message.set('描いてください')
+        self.message.set(PROMPT)
         self.refresh()
 
     def recognize(self):
@@ -452,7 +453,7 @@ class DrawWindow:
             lines = [message, f'今の形が分かりません: {error}',
                      '並べ直してから「今の形を読み直す」を押してください']
             return '\n'.join(line for line in lines if line), moved, None
-        return message or '今の形を読みました。描いてください', moved, session
+        return message or PROMPT, moved, session
 
     def _plan_and_run(self, session, image, found, fit, execute):
         self.results.put(('text', '計画を作って確かめています'))
@@ -559,8 +560,7 @@ def execute_stoppable(path, stop):
 def make_plan(session, image, found, fit):
     """選んだ形を端末に示し、計画を作って保存する. (計画のパス, 計画) を返す."""
     if found.problem:
-        print(f'絵にいちばん似た形 (似ている度合い {found.best.score * 100:.0f} %):\n'
-              f'{text(found.best.shape)}\n{replacement_message(found.problem)}')
+        print(f'絵にいちばん似た形:\n{text(found.best.shape)}\n{replacement_message(found.problem)}')
     print(f'使う形: {session.describe(fit)}\n{text(fit.shape)}')
     if fit.score < POOR_SCORE:
         print('注意: 絵にあまり似ていません。形が違うときは、描き直すか画面で選び直してください')
