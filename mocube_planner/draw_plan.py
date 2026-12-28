@@ -403,15 +403,9 @@ class DrawWindow:
         self._work(lambda: self._read_current('', False))
 
     def start(self, execute):
-        from tkinter import messagebox
-
         fit = self.found.usable[self.index]
         if fit.shape == self.session.current:
             self.message.set('今の形と同じなので、動かす手がありません')
-            return
-        if execute and not messagebox.askokcancel(
-                '実行', '計画を確かめたあと、すぐにモジュールが動きます。\n\n'
-                '途中でやめるときは「止める (脱力)」か、端末の Enter を押してください。'):
             return
         session, found, image = self.session, self.found, self.image.copy()
         self._work(lambda: self._plan_and_run(session, image, found, fit, execute))
