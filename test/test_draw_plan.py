@@ -198,3 +198,18 @@ def test_stop_is_sent_as_enter(monkeypatch, stopped, expected):
     if stopped:
         stop.set()
     assert draw_plan.execute_stoppable('plan.json', stop) == expected
+
+
+def test_live_shape_with_the_origin_module_on_top(tmp_path):
+    # ID1 がいちばん上。推定の座標では、ほかが床の下 (z < 0) にいる
+    e = EDGE_LENGTH
+    cells = cells_from_positions({
+        1: (0, 0, 0), 2: (0, 0, -e), 3: (0, 0, -2 * e), 4: (-e, 0, -2 * e), 5: (e, 0, -2 * e)})
+    session = Session(cells, tmp_path)
+    assert session.current == shape('.#.', '.#.', '###')
+    everywhere = {s for s in all_shapes(5) if not tips_over(s)}
+    lines = {shape('#####'), shape('#', '#', '#', '#', '#')}
+    assert set(session.planner.shapes) == everywhere - lines
+    target = shape('##.', '###')
+    plan = session.planner.plan(target)
+    assert shape_of(plan['steps'][-1]['positions'].values()) == target
