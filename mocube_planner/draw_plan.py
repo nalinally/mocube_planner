@@ -111,6 +111,35 @@ def positions_from_live(timeout=LIVE_TIMEOUT_S, count=5):
         rclpy.try_shutdown()
 
 
+def wait_for_recording(stop, notify, timeout=30.0):
+    """
+    録画中なら、録画の準備 (/recording/ready) ができるまで待つ. 録画していなければすぐ戻る.
+
+    手を止めているのは move_server なので、ここでは画面に知らせるだけ。
+    """
+    import rclpy
+    from rclpy.signals import SignalHandlerOptions
+    from std_msgs.msg import Bool
+
+    ready = []
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+    node = rclpy.create_node('draw_plan')
+    try:
+        node.create_subscription(Bool, '/recording/ready', lambda m: ready.append(m.data), 1)
+        start = time.monotonic()
+        while not stop.is_set() and time.monotonic() - start < timeout:
+            rclpy.spin_once(node, timeout_sec=0.1)
+            if ready and ready[-1]:
+                return
+            if not ready and time.monotonic() - start > 1.0:
+                return  # 録画していない
+            if ready:
+                notify('録画を準備しています')
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
+
+
 def cells_from_positions(positions, tolerance=0.01):
     """実機の {ID: 位置 [m]} を {計画の ID: 座標} にする. 格子点から外れていれば ValueError."""
     cells = []
@@ -505,6 +534,9 @@ class DrawWindow:
             return '実行前に中止しました', False, False
         if not execute:
             return f'変形計画を作成しました\n{path}', False, False
+        wait_for_recording(self.stop, lambda text: self.results.put(('text', text)))
+        if self.stop.is_set() or self.closing:
+            return '実行前に中止しました', False, False
         self.results.put(('text', '実行しています'))
         code = execute_stoppable(path, self.stop)
         if self.closing:

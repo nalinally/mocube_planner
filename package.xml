@@ -15,6 +15,7 @@
   <exec_depend>rclpy</exec_depend>
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>mocube_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
   <exec_depend>mocube_estimator</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
   <exec_depend>python3-matplotlib</exec_depend>
