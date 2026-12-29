@@ -22,7 +22,8 @@ import time
 
 from mocube_msgs.action import ExecuteMove
 from mocube_msgs.msg import GridPosition, Modules, ModuleStates, ServoCommand, ServoCommands
-from mocube_planner.executor import assign_ids, before_step, classify_position, load_plan
+from mocube_planner.executor import (
+    assign_ids, before_step, classify_position, describe_moves, load_plan)
 import rclpy
 from rclpy.action import ActionClient
 from rclpy.executors import ExternalShutdownException
@@ -171,9 +172,9 @@ class PlanExecutor(Node):
         step = self._plan['steps'][self._index]
         who = ('ID' + ','.join(map(str, step['modules'])) if 'modules' in step
                else f"ID{step['module']}")
-        self.get_logger().info(
-            f"{self._index + 1}/{len(self._plan['steps'])}: "
-            f"{who} {tuple(step['from'])} -> {tuple(step['to'])}")
+        what = (describe_moves(step['moves']) if 'moves' in step
+                else f"{who} {tuple(step['from'])} -> {tuple(step['to'])}")
+        self.get_logger().info(f"{self._index + 1}/{len(self._plan['steps'])}: {what}")
         self._phase = Phase.SENDING
         self._goal_handle = None
         self._goal_active = True

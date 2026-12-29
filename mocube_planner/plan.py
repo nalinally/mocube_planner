@@ -29,6 +29,7 @@ from ament_index_python.packages import get_package_share_directory
 from mocube_planner.backends.pathfinder import PathfinderBackend
 from mocube_planner.backends.search import NoSolution, SearchBackend
 from mocube_planner.commands import build_plan, MAX_REPLAY_ERROR, replay
+from mocube_planner.executor import describe_moves
 from mocube_planner.model import load_scenario, unreachable_reason
 from mocube_planner.stability import Area, check_state, find_area
 from mocube_planner.environment import load_environment
@@ -43,6 +44,8 @@ def format_step(number, step):
         f"ID{c['module']}.{c['face']}({c['angle_deg']:+.0f})" for c in step['commands'])
     who = (f"ID{step['module']}" if 'modules' not in step
            else 'ID' + ','.join(map(str, step['modules'])))
+    if 'moves' in step:  # 原点の ID1 が動く手。座標は ID1 から見たものなので、床に対して動く台と向きを書く
+        return f"{number:3d}: {describe_moves(step['moves'])}  {servos}"
     return f"{number:3d}: {who} {step['from']} -> {step['to']}  {servos}"
 
 

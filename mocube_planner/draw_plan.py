@@ -180,7 +180,7 @@ def overlay(image, fit, color=CELL_COLOR):
 class Session:
     """今の形と、描いた絵から計画を作って保存するまで. 画面にも ROS にも依存しない."""
 
-    def __init__(self, initial, output, size=5, max_group=3, speed_deg=100.0):
+    def __init__(self, initial, output, size=5, max_group=4, speed_deg=100.0):
         self.planner = PlanarPlanner(initial, size, max_group)
         self.current = shape_of(initial.values())
         self.output = Path(output)
@@ -667,7 +667,7 @@ def main():
                         help='計画と絵を残すフォルダ (既定: %(default)s)')
     parser.add_argument('--area-size', type=int, default=5,
                         help='接地してよい幅 [マス] (既定: 5)。3 にすると、床に 4 台並ぶ形には行かない')
-    parser.add_argument('--max-group', type=int, default=3, help='塊の手の最大の台数')
+    parser.add_argument('--max-group', type=int, default=4, help='1 手で動かす最大の台数')
     parser.add_argument('--speed-deg', type=float, default=100.0, help='回転指令の大きさ [deg]')
     parser.add_argument('--origin-id', type=int, default=int(os.environ.get('ORIGIN_ID') or 1),
                         help='シミュレータで原点に置くモジュールの ID (既定: $ORIGIN_ID か 1)')

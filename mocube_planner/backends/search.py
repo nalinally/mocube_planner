@@ -47,7 +47,7 @@ class SearchBackend:
 
         area: 接地してよい範囲 (stability.Area)
         max_group: 塊の手で動かす最大の台数 (1 なら 1 台の手だけ)
-        weight: A* の見積もりの重み。1 なら最短の手数、大きいほど速いが手数が増えることがある
+        weight: A* の見積もりの重み。1 なら必ず最短の手数、大きいほど速いが手数が増えることがある
         max_expansions: 調べる形の数の上限
         """
         self.area = area
@@ -113,9 +113,9 @@ class SearchBackend:
                     moved = {add(c, step) for c in group}
                     yield (cells - group) | moved, group, step
 
-    @staticmethod
-    def _estimate(cells, goal):
-        return len(goal - cells)
+    def _estimate(self, cells, goal):
+        """残りの手数の見積もり. 1 手で埋まる目標のマスは max_group 個までなので、本当の手数を超えない."""
+        return -(-len(goal - cells) // self.max_group)
 
     def _search(self, origin, start, goal, banned):
         count = itertools.count()

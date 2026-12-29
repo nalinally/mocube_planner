@@ -10,6 +10,16 @@ from mocube_estimator.estimator import SERVO_MAX_DEG
 import numpy as np
 
 
+DIRECTIONS = {(1, 0, 0): '右', (-1, 0, 0): '左', (0, 1, 0): '奥', (0, -1, 0): '手前',
+              (0, 0, 1): '上', (0, 0, -1): '下'}
+
+
+def describe_moves(moves):
+    """手の 'moves' (床に対して動くモジュールと向き) を文にする."""
+    who = 'ID' + ','.join(map(str, moves['modules']))
+    return f"{who} を{DIRECTIONS[tuple(moves['step'])]}へ"
+
+
 def load_plan(data):
     """JSON を読んだ dict の ID と座標を整数に揃える. 古い形式や範囲外の指令なら ValueError."""
     def cells(positions):
@@ -62,6 +72,8 @@ def assign_ids(plan, positions, edge_length, tolerance):
         **step,
         'module': table[step['module']],
         **({'modules': [table[i] for i in step['modules']]} if 'modules' in step else {}),
+        **({'moves': {**step['moves'], 'modules': [table[i] for i in step['moves']['modules']]}}
+           if 'moves' in step else {}),
         'commands': [{**c, 'module': table[c['module']]} for c in step['commands']],
         'positions': {table[i]: cell for i, cell in step['positions'].items()},
     } for step in plan['steps']]

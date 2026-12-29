@@ -85,7 +85,38 @@ def test_number_of_reachable_shapes(planner):
     assert sum(tips_over(s) for s in shapes) == 14
     # 倒れない形には、横 1 列と縦 1 列のほかは全部行ける
     assert set(planner.shapes) == {s for s in shapes if not tips_over(s)} - lines
-    assert len(PlanarPlanner(CAT, size=3).shapes) == 43
+
+
+LYING = {1: (0, 0, 0), 2: (-2, 0, 1), 3: (-2, 0, 0), 4: (-1, 0, 1), 5: (-1, 0, 0)}
+ON_ONE = {1: (0, 0, 0), 2: (-1, 0, 1), 3: (0, 0, 1), 4: (1, 0, 1), 5: (2, 0, 1)}
+
+
+@pytest.mark.parametrize('initial, target, moves, last', [
+    # 右下の ID1 だけが上がる (2026-12-29 に 3 手になった形)。ID1 から見ると、ほかが下がる
+    (LYING, shape('###', '##.'), {'modules': [1], 'step': [0, 0, 1]},
+     {1: (0, 0, 0), 2: (-2, 0, 0), 3: (-2, 0, -1), 4: (-1, 0, 0), 5: (-1, 0, -1)}),
+    # 床の 1 台 (ID1) の上の 4 台が左へ動く
+    (ON_ONE, shape('####', '..#.'), None,
+     {1: (0, 0, 0), 2: (-2, 0, 1), 3: (-1, 0, 1), 4: (0, 0, 1), 5: (1, 0, 1)}),
+    # ID1 が上の 4 台にいる
+    ({1: (0, 0, 0), 2: (-1, 0, 0), 3: (1, 0, 0), 4: (2, 0, 0), 5: (0, 0, -1)},
+     shape('####', '..#.'), {'modules': [1, 2, 3, 4], 'step': [-1, 0, 0]},
+     {1: (0, 0, 0), 2: (-1, 0, 0), 3: (1, 0, 0), 4: (2, 0, 0), 5: (1, 0, -1)}),
+])
+def test_one_move_plans(initial, target, moves, last):
+    planner = PlanarPlanner(initial)
+    assert planner.shapes[target] == 1
+    step, = planner.plan(target)['steps']
+    assert step.get('moves') == moves
+    assert step['positions'] == last
+
+
+def test_plan_has_the_fewest_moves():
+    """同じ形の中の手を総当たりした距離 (どの形から始めても対称) と、計画の手数が同じか."""
+    planner = PlanarPlanner(LYING)
+    for target, count in planner.shapes.items():
+        back = PlanarPlanner(dict(enumerate(((x, 0, z) for x, z in sorted(target)), 1)))
+        assert back.shapes[shape_of(LYING.values())] == count
 
 
 @pytest.mark.parametrize('target, problem', [

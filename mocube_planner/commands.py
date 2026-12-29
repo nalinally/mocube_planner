@@ -63,7 +63,8 @@ def _add_commands(commands, occupied, module, source, step, speed_deg):
                 raise ValueError(f'サーボ {key} への指令が食い違っています')
 
 
-def build_plan(initial, moves, goal, speed_deg=100.0, area=None, check=True):
+def build_plan(initial, moves, goal, speed_deg=100.0, area=None, check=True,
+               commands=None):
     """
     手の列 [(ID, 移動量), ...] を検査して計画 (JSON にできる dict) にする.
 
@@ -74,6 +75,7 @@ def build_plan(initial, moves, goal, speed_deg=100.0, area=None, check=True):
     計画に 'ground_area' を入れる。
 
     check を False にすると model.check_move を省く (terrain で床に対する手として確かめたあと)。
+    commands を渡すと、どの手もそのサーボ指令にする (手が 1 つのとき用。無ければ servo_commands で作る)。
 
     実行できない手が混ざっている、または目標形状に着かないなら ValueError。
     """
@@ -88,7 +90,7 @@ def build_plan(initial, moves, goal, speed_deg=100.0, area=None, check=True):
                 check_motion(positions, module, step, area)
             except ValueError as error:
                 raise ValueError(f'{number} 手目: {error}') from None
-        commands = servo_commands(positions, module, step, speed_deg)
+        turning = commands or servo_commands(positions, module, step, speed_deg)
         group = moving_ids(module)
         lead = group[0]
         source = positions[lead]
@@ -101,7 +103,7 @@ def build_plan(initial, moves, goal, speed_deg=100.0, area=None, check=True):
             'duration_s': duration,
             'commands': [
                 {'module': m, 'servo': s, 'face': FACES[s], 'angle_deg': a}
-                for (m, s), a in sorted(commands.items())
+                for (m, s), a in sorted(turning.items())
             ],
             'positions': dict(positions),
         })
